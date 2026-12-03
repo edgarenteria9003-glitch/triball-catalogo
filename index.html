@@ -879,7 +879,7 @@ const PHOTO = {};
 async function loadPhoto(el){
   const slug = el.dataset.lazy; if (!slug || el.dataset.req) return; el.dataset.req = 1;
   try {
-    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261203.7").then(r => { if(!r.ok) throw 0; return r.json(); });
+    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261203.8").then(r => { if(!r.ok) throw 0; return r.json(); });
     const d = await PHOTO[slug];
     el.onload = () => el.classList.add("ld"); el.src = d.img;
   } catch(e) { el.classList.add("ld","fail"); }
@@ -1226,7 +1226,7 @@ async function openSheet(slug, btn){
   $("#sheet-g").innerHTML = '<div class="empty" style="grid-column:1/-1">Cargando fotos…</div>';
   $("#sheet").hidden = false; document.body.style.overflow = "hidden"; $("#sheet-x").focus();
   try {
-    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261203.7"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
+    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261203.8"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
     drawSheetGrid(slug);
   } catch(e) {
     $("#sheet-g").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudieron cargar las fotos. Revisa tu conexión o <a href="${wa("Hola TRIBALL, quiero ver los colores de "+name)}" target="_blank" rel="noopener">pídelas por WhatsApp</a>.</div>`;
@@ -1319,7 +1319,7 @@ const TREND = [
   {t:"Medias profesionales", s:"x-medias-deportivas", open:"x-medias-deportivas"},
   {t:"Combos", s:"x-combo-jugador-nba", go:"#combos-wrap", cat:"combos"},
   {t:"Uniformes", s:"x-uniforme-adulto", open:"x-uniforme-adulto"},
-  {t:"Ropa deportiva", s:"x-sf-camiseta-route", go:"#equipos"},
+  {t:"Petos NBA baloncesto", s:"x-camisillas-petos", open:"x-camisillas-petos"},
   {t:"Mangas NBA", s:"x-mangas-nba-nike", open:"x-mangas-nba-nike"},
   {t:"Muñequeras", s:"x-munequeras", open:"x-munequeras"}
 ].filter(x => BY_SLUG[x.s]);
@@ -1368,7 +1368,7 @@ $("#trend-row").addEventListener("click", e => {
     $("#rm-ph").innerHTML = "";
     draw(); dlg.showModal();
     try {
-      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261203.7"); if (r.ok) cache[slug] = await r.json(); }
+      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261203.8"); if (r.ok) cache[slug] = await r.json(); }
       if (cur && cur.slug === slug) $("#rm-ph").innerHTML = (cache[slug] || []).map((c, i) => img(c.img, nm(cur) + " foto " + (i + 1))).join("");
     } catch(e) {}
   }
