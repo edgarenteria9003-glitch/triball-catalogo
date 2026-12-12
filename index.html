@@ -167,6 +167,10 @@
 .trend-it:active{transform:scale(.97)}
 .trend-img{display:block;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#fff;margin-bottom:6px}
 .trend-img img{width:100%;height:100%;object-fit:cover;display:block}
+.trend-img{position:relative}
+.trend-it.trend-red{background:#E1121B;color:#fff;box-shadow:0 6px 18px rgba(225,18,27,.35)}
+.trend-it.trend-red small{color:#fff;font-weight:800}
+.trend-badge{position:absolute;left:6px;right:6px;bottom:6px;background:#E1121B;color:#fff;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:4px 6px;border-radius:999px;text-align:center;line-height:1.2}
 .trend-it.cut .trend-img img{object-fit:contain;padding:8%}
 .trend-it b{font-size:.98rem;line-height:1.15}
 .trend-it small{color:var(--muted);font-size:.82rem}
@@ -919,7 +923,7 @@ const PHOTO = {};
 async function loadPhoto(el){
   const slug = el.dataset.lazy; if (!slug || el.dataset.req) return; el.dataset.req = 1;
   try {
-    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261212.8").then(r => { if(!r.ok) throw 0; return r.json(); });
+    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261212.9").then(r => { if(!r.ok) throw 0; return r.json(); });
     const d = await PHOTO[slug];
     el.onload = () => el.classList.add("ld"); el.src = d.img;
   } catch(e) { el.classList.add("ld","fail"); }
@@ -969,9 +973,9 @@ function shoeCard(t, rank){
 }
 function prodCard(p){
   return `<article class="card${p.agotado?" is-out":""}">
-    <button class="tile${p.cut?" cut":""}" type="button" data-slug="${p.slug}" aria-label="Ver fotos de ${esc(p.nombre)}">${limg(p.slug,p.nombre)}${p.rmt?'<span class="hot">🔥 Remate</span>':PRODUCTOS_TOP.has(p.slug)?'<span class="hot">Top ventas</span>':""}${p.agotado?'<span class="soldout">Agotado</span>':""}${p.nodesc?'<span class="nodesc">Sin descuentos</span>':""}${p.n>1?`<span class="tag more">Ver las ${p.n} referencias</span>`:""}</button>
+    <button class="tile${p.cut?" cut":""}" type="button" data-slug="${p.slug}" aria-label="Ver fotos de ${esc(p.nombre)}">${limg(p.slug,p.nombre)}${p.rmt?'<span class="hot" style="background:#E1121B">🔥 Remate</span>':PRODUCTOS_TOP.has(p.slug)?'<span class="hot">Top ventas</span>':""}${p.agotado?'<span class="soldout">Agotado</span>':""}${p.nodesc?'<span class="nodesc">Sin descuentos</span>':""}${p.n>1?`<span class="tag more">Ver las ${p.n} referencias</span>`:""}</button>
     <div class="ct"><span class="br">${esc(CAT_LABEL[p.cat]||"")}</span><h4>${esc(p.nombre)}</h4>
-      <div class="buy"><div>${priceHtml(p)}${p.detalle?`<small>${esc(p.detalle)}</small>`:""}</div>
+      <div class="buy"><div>${p.rmt?`<b style="display:block;color:#E1121B;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em">🔥 Pocas unidades</b>`:""}${priceHtml(p)}${p.detalle?`<small>${esc(p.detalle)}</small>`:""}</div>
       ${p.agotado?"":`<button class="cart-add" type="button" data-cart-add="${p.slug}" aria-label="Añadir ${esc(p.nombre)} al carrito">+</button>`}
       <a class="go"${p.cat==="ninos"?` data-pick="${p.slug}"`:""} href="${wa(p.agotado?`Hola TRIBALL, avísame cuando llegue: ${p.nombre}`:`Hola TRIBALL, vengo del catálogo. Me interesa: ${p.nombre}${p.pmin?" ("+fmt(p.pmin)+")":""}${p.preguntar?". ¿Qué tallas tienen disponibles?":""}` + share(p.slug))}" target="_blank" rel="noopener" aria-label="${p.agotado?"Avisarme cuando llegue":"Pedir "+esc(p.nombre)+" por WhatsApp"}">${WA_SVG}</a></div></div></article>`;
 }
@@ -1266,7 +1270,7 @@ async function openSheet(slug, btn){
   $("#sheet-g").innerHTML = '<div class="empty" style="grid-column:1/-1">Cargando fotos…</div>';
   $("#sheet").hidden = false; document.body.style.overflow = "hidden"; $("#sheet-x").focus();
   try {
-    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261212.8"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
+    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261212.9"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
     drawSheetGrid(slug);
   } catch(e) {
     $("#sheet-g").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudieron cargar las fotos. Revisa tu conexión o <a href="${wa("Hola TRIBALL, quiero ver los colores de "+name)}" target="_blank" rel="noopener">pídelas por WhatsApp</a>.</div>`;
@@ -1354,7 +1358,7 @@ document.addEventListener("click", e => {
 });
 /* En tendencia: accesos directos a los productos que no son tenis. */
 const TREND = [
-  {t:"🔥 Pantalonetas 2 en 1", s:"x-pantalonetas-licra-2en1", open:"x-pantalonetas-licra-2en1"},
+  {t:"🔥 Pantalonetas 2 en 1", s:"x-pantalonetas-licra-2en1", open:"x-pantalonetas-licra-2en1", red:"Remate · Pocas unidades"},
   {t:"Balacas delgadas", s:"x-balacas-licra", open:"x-balacas-licra"},
   {t:"Tobilleras", s:"x-tobillera-con-soporte", gear:"tobilleras", cat:"tobilleras", only:"Tobillera"},
   {t:"Medias profesionales", s:"x-medias-deportivas", open:"x-medias-deportivas"},
@@ -1363,7 +1367,7 @@ const TREND = [
   {t:"Mangas NBA", s:"x-mangas-nba-nike", open:"x-mangas-nba-nike"},
   {t:"Muñequeras", s:"x-munequeras", open:"x-munequeras"}
 ].filter(x => BY_SLUG[x.s]);
-$("#trend-row").innerHTML = TREND.map((x, i) => { const p = BY_SLUG[x.s]; return `<button type="button" class="trend-it${p.cut?" cut":""}" data-trend="${i}"><span class="trend-img">${limg(x.s, x.t)}</span><b>${esc(x.t)}</b><small>${(m => m ? "Desde " + fmt(m) : "Consulta el precio")(x.cat ? Math.min(...PRODUCTOS.filter(q => q.cat===x.cat && q.pmin && !q.agotado && (!x.only || q.nombre.startsWith(x.only))).map(q => q.pmin)) : p.pmin)}</small></button>`; }).join("");
+$("#trend-row").innerHTML = TREND.map((x, i) => { const p = BY_SLUG[x.s]; return `<button type="button" class="trend-it${p.cut?" cut":""}${x.red?" trend-red":""}" data-trend="${i}"><span class="trend-img">${limg(x.s, x.t)}${x.red?`<span class="trend-badge">🔥 ${esc(x.red)}</span>`:""}</span><b>${esc(x.t)}</b><small>${(m => m ? "Desde " + fmt(m) : "Consulta el precio")(x.cat ? Math.min(...PRODUCTOS.filter(q => q.cat===x.cat && q.pmin && !q.agotado && (!x.only || q.nombre.startsWith(x.only))).map(q => q.pmin)) : p.pmin)}</small></button>`; }).join("");
 hydrate($("#trend-row"));
 $("#trend-row").addEventListener("click", e => {
   const b = e.target.closest("[data-trend]"); if (!b) return;
@@ -1377,7 +1381,7 @@ $("#trend-row").addEventListener("click", e => {
   const slug = "asics-metarise-2", t = BY_SLUG[slug]; if (!t) { $("#nuevo-voley").hidden = true; return; }
   $("#nv-wa").href = wa("Hola TRIBALL, vengo del catálogo 🏐 Lo nuevo de voleibol. Quiero los ASICS Metarise 2 ($350.000). Color: ___ Talla: ___" + share(slug));
   $("#nv-open").addEventListener("click", e => openSheet(slug, e.currentTarget));
-  fetch("m/" + slug + ".json?v=20261212.8").then(r => r.json()).then(list => {
+  fetch("m/" + slug + ".json?v=20261212.9").then(r => r.json()).then(list => {
     cache[slug] = cache[slug] || list;
     $("#nv-row").innerHTML = list.map((c, i) => c.oculto ? "" : `<button type="button" class="nv-it" data-nv="${i}" aria-label="Ver color ${i + 1}">${img(c.img, "ASICS Metarise 2 color " + (i + 1))}<span>Color #${i + 1}</span></button>`).join("");
   }).catch(() => {});
@@ -1419,7 +1423,7 @@ $("#trend-row").addEventListener("click", e => {
     $("#rm-ph").innerHTML = "";
     draw(); dlg.showModal();
     try {
-      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261212.8"); if (r.ok) cache[slug] = await r.json(); }
+      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261212.9"); if (r.ok) cache[slug] = await r.json(); }
       if (cur && cur.slug === slug) $("#rm-ph").innerHTML = (cache[slug] || []).map((c, i) => img(c.img, nm(cur) + " foto " + (i + 1))).join("");
     } catch(e) {}
   }
