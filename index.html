@@ -433,6 +433,25 @@ html,body{overflow-x:clip}
 
 /* Pestañas de categoría */
 .tabs{margin-top:24px}
+/* Divisiones más visibles: cada pestaña con su color */
+.tabs .chip,#brands .chip,#sizes .chip,#budget .chip{--c:#FF5B14;--t:#FFF1EA;background:var(--t);color:var(--c);box-shadow:inset 0 0 0 2px var(--c);font-weight:800}
+#gear-tabs .chip{padding:13px 20px;font-size:1rem;color:#fff;background:var(--c);box-shadow:0 4px 12px color-mix(in srgb,var(--c) 35%,transparent)}
+.tabs .chip:nth-of-type(8n+1),#brands .chip:nth-of-type(8n+1),#sizes .chip:nth-of-type(8n+1),#budget .chip:nth-of-type(8n+1){--c:#FF5B14;--t:#FFF1EA}
+.tabs .chip:nth-of-type(8n+2),#brands .chip:nth-of-type(8n+2),#sizes .chip:nth-of-type(8n+2),#budget .chip:nth-of-type(8n+2){--c:#1C6FE0;--t:#EAF2FF}
+.tabs .chip:nth-of-type(8n+3),#brands .chip:nth-of-type(8n+3),#sizes .chip:nth-of-type(8n+3),#budget .chip:nth-of-type(8n+3){--c:#14A44D;--t:#E8F8EE}
+.tabs .chip:nth-of-type(8n+4),#brands .chip:nth-of-type(8n+4),#sizes .chip:nth-of-type(8n+4),#budget .chip:nth-of-type(8n+4){--c:#8B3DFF;--t:#F3EBFF}
+.tabs .chip:nth-of-type(8n+5),#brands .chip:nth-of-type(8n+5),#sizes .chip:nth-of-type(8n+5),#budget .chip:nth-of-type(8n+5){--c:#E1121B;--t:#FDEBEC}
+.tabs .chip:nth-of-type(8n+6),#brands .chip:nth-of-type(8n+6),#sizes .chip:nth-of-type(8n+6),#budget .chip:nth-of-type(8n+6){--c:#0B9AA8;--t:#E6F7F8}
+.tabs .chip:nth-of-type(8n+7),#brands .chip:nth-of-type(8n+7),#sizes .chip:nth-of-type(8n+7),#budget .chip:nth-of-type(8n+7){--c:#C77700;--t:#FFF5E0}
+.tabs .chip:nth-of-type(8n+8),#brands .chip:nth-of-type(8n+8),#sizes .chip:nth-of-type(8n+8),#budget .chip:nth-of-type(8n+8){--c:#D6247A;--t:#FDEAF3}
+.tabs .chip[aria-pressed="true"],#brands .chip[aria-pressed="true"],#sizes .chip[aria-pressed="true"],#budget .chip[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--c)}
+#gear-tabs .chip[aria-pressed="true"]{background:var(--ink);box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--c)}
+#gear-tabs{padding-top:8px;padding-bottom:10px}
+.tabs-hint{margin:22px 0 -14px;font-weight:800;font-size:.9rem;color:var(--hot);display:flex;align-items:center;gap:6px}
+.seg button:nth-child(1){--c:#FF5B14}.seg button:nth-child(2){--c:#1C6FE0}.seg button:nth-child(3){--c:#14A44D}
+.seg button{color:var(--c,inherit);font-weight:800;font-size:1rem}
+.seg button[aria-pressed="true"]{background:var(--c,var(--ink));color:#fff}
+
 .sub-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:34px 0 12px}
 .sub-h h3{font-style:italic;font-weight:900;font-stretch:70%;text-transform:uppercase;font-size:2rem;line-height:1}
 .sub-h span{color:var(--muted);font-size:.9rem}
@@ -744,6 +763,7 @@ section[id]{scroll-margin-top:118px}
   <div class="wrap">
     <div class="sec-h"><h2 class="disp h2" id="h-pro">Protección y<br>accesorios</h2><p>Para baloncesto y voleibol. Los combos llevan envío gratis.</p></div>
     <div id="combos-wrap"><div class="sub-h"><h3>Combos</h3><span>Envío gratis</span></div><div class="grid" id="combos"></div></div>
+    <p class="tabs-hint">👉 Toca una categoría · desliza para ver más</p>
     <div class="chips tabs" id="gear-tabs" role="group" aria-label="Categoría"></div>
     <div class="grid" id="gear-grid" style="margin-top:18px"></div>
   </div>
@@ -923,7 +943,7 @@ const PHOTO = {};
 async function loadPhoto(el){
   const slug = el.dataset.lazy; if (!slug || el.dataset.req) return; el.dataset.req = 1;
   try {
-    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261212.9").then(r => { if(!r.ok) throw 0; return r.json(); });
+    if (!PHOTO[slug]) PHOTO[slug] = fetch("c/"+slug+".json?v=20261212.10").then(r => { if(!r.ok) throw 0; return r.json(); });
     const d = await PHOTO[slug];
     el.onload = () => el.classList.add("ld"); el.src = d.img;
   } catch(e) { el.classList.add("ld","fail"); }
@@ -1270,7 +1290,7 @@ async function openSheet(slug, btn){
   $("#sheet-g").innerHTML = '<div class="empty" style="grid-column:1/-1">Cargando fotos…</div>';
   $("#sheet").hidden = false; document.body.style.overflow = "hidden"; $("#sheet-x").focus();
   try {
-    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261212.9"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
+    if (!cache[slug]) { const r = await fetch("m/"+slug+".json?v=20261212.10"); if(!r.ok) throw 0; cache[slug] = await r.json(); }
     drawSheetGrid(slug);
   } catch(e) {
     $("#sheet-g").innerHTML = `<div class="empty" style="grid-column:1/-1">No se pudieron cargar las fotos. Revisa tu conexión o <a href="${wa("Hola TRIBALL, quiero ver los colores de "+name)}" target="_blank" rel="noopener">pídelas por WhatsApp</a>.</div>`;
@@ -1381,7 +1401,7 @@ $("#trend-row").addEventListener("click", e => {
   const slug = "asics-metarise-2", t = BY_SLUG[slug]; if (!t) { $("#nuevo-voley").hidden = true; return; }
   $("#nv-wa").href = wa("Hola TRIBALL, vengo del catálogo 🏐 Lo nuevo de voleibol. Quiero los ASICS Metarise 2 ($350.000). Color: ___ Talla: ___" + share(slug));
   $("#nv-open").addEventListener("click", e => openSheet(slug, e.currentTarget));
-  fetch("m/" + slug + ".json?v=20261212.9").then(r => r.json()).then(list => {
+  fetch("m/" + slug + ".json?v=20261212.10").then(r => r.json()).then(list => {
     cache[slug] = cache[slug] || list;
     $("#nv-row").innerHTML = list.map((c, i) => c.oculto ? "" : `<button type="button" class="nv-it" data-nv="${i}" aria-label="Ver color ${i + 1}">${img(c.img, "ASICS Metarise 2 color " + (i + 1))}<span>Color #${i + 1}</span></button>`).join("");
   }).catch(() => {});
@@ -1423,7 +1443,7 @@ $("#trend-row").addEventListener("click", e => {
     $("#rm-ph").innerHTML = "";
     draw(); dlg.showModal();
     try {
-      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261212.9"); if (r.ok) cache[slug] = await r.json(); }
+      if (!cache[slug]) { const r = await fetch("m/" + slug + ".json?v=20261212.10"); if (r.ok) cache[slug] = await r.json(); }
       if (cur && cur.slug === slug) $("#rm-ph").innerHTML = (cache[slug] || []).map((c, i) => img(c.img, nm(cur) + " foto " + (i + 1))).join("");
     } catch(e) {}
   }
