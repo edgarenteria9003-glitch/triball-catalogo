@@ -572,6 +572,43 @@ section[id]{scroll-margin-top:118px}
 .x{border:0;background:var(--mist);width:38px;height:38px;border-radius:50%;font-size:1.3rem;flex:none;line-height:1}
 .sheet-b{overflow-y:auto;padding:4px max(18px,env(safe-area-inset-right,0px)) 24px max(18px,env(safe-area-inset-left,0px))}
 </style>
+<style id="tema-negro">
+/* TEMA NEGRO: fondo negro, textos y tarjetas en blanco. Para volver al diseño claro, borra este bloque <style> completo. */
+:root{--ink:#FFFFFF;--paper:#0E0E0F;--mist:#1E1E20;--muted:#B4B4B0;--line:#3A3A3D;color-scheme:dark}
+/* Piezas blancas y secciones que ya eran negras: conservan sus colores de siempre */
+.card,.trend-it,.cart-modal,.sg,.team,.whole,.foot,.dark,.marquee,.rk .num{--ink:#0E0E0F;--paper:#FFFFFF;--mist:#FFFFFF;--muted:#62625E;--line:#DCDCD8}
+.card,.trend-it,.cart-modal,.sg,.team{color:var(--ink);color-scheme:light}
+.trend-it.trend-red{color:#fff}
+.cart-modal,.sg{background:#fff}.sg th{background:#F1F1EE}
+.trend-img{background:#F1F1EE}
+/* Barras fijas */
+.top{background:rgba(14,14,15,.88);border-bottom-color:rgba(255,255,255,.12)}
+.jump{background:rgba(14,14,15,.92);border-bottom-color:rgba(255,255,255,.12)}
+.buybar{background:rgba(14,14,15,.94);border-top-color:rgba(255,255,255,.14)}
+.logo{filter:none}
+.nav a:hover{background:#333336}
+/* Portada: negra, con el color del tenis como luz de fondo */
+#hero{background:radial-gradient(62% 56% at 50% 48%,color-mix(in srgb,var(--stage) 82%,transparent) 0%,color-mix(in srgb,var(--stage2) 38%,transparent) 52%,transparent 100%),#0E0E0F}
+.perks span,.sizes button:not([aria-pressed="true"]){background:rgba(255,255,255,.16)}
+.dots button{border-color:#fff}
+/* Botones y pestañas */
+.perks-t li{color:var(--paper)}
+.pick-row button{background:transparent}
+.pick-row button[aria-pressed="true"]{color:var(--paper)}
+.tabs .chip:not([aria-pressed="true"]),#brands .chip:not([aria-pressed="true"]),#sizes .chip:not([aria-pressed="true"]),#budget .chip:not([aria-pressed="true"]){background:var(--mist);color:#fff}
+#gear-tabs .chip:not([aria-pressed="true"]){background:var(--c);box-shadow:none}
+#gear-tabs .chip[aria-pressed="true"]{color:var(--paper)}
+.seg button:not([aria-pressed="true"]){color:#fff}
+.cart-send.is-empty{background:#EEEEEB!important}
+/* Ventanas */
+.sheet{background:rgba(0,0,0,.72)}
+.sheet-in{background:#19191B;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.sheet-in .pick,.sheet-in .x{background:#2A2A2D}
+.wa-tip{background:#fff;color:#0E0E0F}
+/* Botones flotantes: de color, para que no se pierdan sobre las tarjetas blancas */
+.cart-fab{background:var(--hot);color:#0E0E0F;box-shadow:0 4px 18px rgba(0,0,0,.45)}.cart-fab b{background:#0E0E0F;color:#fff}
+.fab{background:#25D366;color:#0E0E0F}
+</style>
 </head>
 <body>
 
