@@ -1,8 +1,11 @@
 // Caja, por cobrar, deudas, gastos, reportes, precios del catálogo y equipo.
-import { $, G, S, esc, plata, precio, numero, fechaDe, dueno, medios, toast, mini, campo, campoPlata, chipsMedio, hace, hoy, dia, mesDe, otroMes, finMes, suma, barra, opciones } from './base.js?v=b325e079';
-import { hacer, pintar, cargar } from './app.js?v=b325e079';
+import { $, G, S, esc, plata, precio, numero, fechaDe, dueno, medios, toast, mini, campo, campoPlata, chipsMedio, hace, hoy, dia, mesDe, otroMes, finMes, suma, barra, opciones } from './base.js?v=47fd3cb8';
+import { hacer, pintar, cargar } from './app.js?v=47fd3cb8';
 const real = () => medios(m => m.tipo !== 'credito' && (m.tipo !== 'guardado' || dueno())), pct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 : 0;
-const NOMBRE = { base: 'Entró a la caja', retiro: 'Se sacó de la caja', caja_menor: 'Gasto pequeño' };
+const NOMBRE = { base: 'Entró a la caja', retiro: 'Se sacó de la caja' }, GASTOS = ['Flete o envío', 'Bolsas', 'Refrigerio', 'Aseo', 'Transporte', 'Otro'];
+// Lo que pasó en el día: sirve para la caja abierta y para cada cierre guardado.
+const resumenDia = r => { const f = (t, n, c = '') => `<dt class="${c}">${t}</dt><dd class="${c}">${plata(n)}</dd>`;
+  return `<dl>${f(`Vendido (${r.cuantas} ${r.cuantas === 1 ? 'venta' : 'ventas'})`, r.vendido, 'fuerte')}${r.entro.map(m => f(`Entró por ${esc(m.medio)}`, m.valor)).join('')}${r.credito.map(m => f(`${esc(m.medio)}, por cobrar`, m.valor)).join('')}${r.gastos.length ? f('Gastos de la caja', -suma(r.gastos, g => g.valor), 'fuerte') : ''}${r.gastos.map(g => f(`${esc(g.categoria)}${g.nota ? `<span class="chico suave">${esc(g.nota)}</span>` : ''}`, -g.valor)).join('')}</dl>`; };
 
 export function vCaja() {
   const c = G.X, l = (t, n) => `<dt>${t}</dt><dd>${plata(n)}</dd>`;
@@ -16,9 +19,11 @@ export function vCaja() {
   : !c.abierta ? '<p><button class="principal ancho grande" data-a="accion" data-q="abrir">Abrir la caja</button></p>'
   : S.accion === 'mover' ? `<div class="caja"><h2>Anotar en la caja</h2><label for="k-que">¿Qué fue?</label><select id="k-que">${Object.entries(NOMBRE).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>${campoPlata('k-valor', '¿Cuánto?')}${campo('k-nota', '¿En qué o para qué?')}
     <p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="confirmar-mover">Guardar</button></p></div>`
-  : '<p class="fila"><button data-a="accion" data-q="mover">Anotar entrada o salida</button><button class="principal" data-a="accion" data-q="cerrar">Cerrar la caja</button></p>'}
-  <h2>Hoy, por medio de pago</h2>${c.hoy.length + c.credito.length ? `<div class="caja"><dl>${c.hoy.map(m => l(esc(m.medio), m.valor)).join('')}${c.credito.map(m => l(`${esc(m.medio)} (por cobrar)`, m.valor)).join('')}</dl></div>` : '<p class="suave">Todavía no hay ventas hoy.</p>'}
-  <h2>Aperturas y cierres</h2>${c.cierres.length ? `<ul class="lista">${c.cierres.map(x => { const d = x.contado - x.esperado; return `<li class="item"><span class="txt"><b>${hace(x.creado_en)}</b><span class="chico suave">${esc(x.persona)} ${x.tipo === 'apertura' ? 'abrió con' : 'cerró y contó'} ${plata(x.contado)}${x.retirado ? `, guardó ${plata(x.retirado)}` : ''}${x.nota ? `. ${esc(x.nota)}` : ''}</span></span><b class="${d ? 'mal' : 'hay'}">${d ? (d < 0 ? 'Faltó ' : 'Sobró ') + plata(Math.abs(d)) : 'Cuadró'}</b></li>`; }).join('')}</ul>` : '<p class="suave">Aquí queda cada cierre con el nombre de quien contó.</p>'}`;
+  : S.accion === 'gasto' ? `<div class="caja"><h2>Gasto de la caja</h2><label>¿En qué?</label><div class="chips">${GASTOS.map(g => `<button data-a="tipo-gasto" data-g="${g}" aria-pressed="${S.item === g}">${g}</button>`).join('')}</div>${campoPlata('k-valor', '¿Cuánto?')}${campo('k-nota', 'Detalle')}
+    <p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="confirmar-gasto">Guardar gasto</button></p></div>`
+  : '<p class="fila ancha"><button data-a="accion" data-q="gasto">Anotar un gasto</button><button data-a="accion" data-q="mover">Entró o se sacó plata</button><button class="principal" data-a="accion" data-q="cerrar">Cerrar la caja</button></p>'}
+  <h2>${c.abierta ? 'Lo que va de hoy' : 'Desde el último cierre'}</h2>${c.cuantas || c.entro.length || c.gastos.length ? `<div class="caja">${resumenDia(c)}</div>` : '<p class="suave">Todavía no hay ventas ni gastos.</p>'}
+  <h2>Aperturas y cierres</h2>${c.cierres.length ? `<ul class="lista">${c.cierres.map(x => { const d = x.contado - x.esperado; return `<li class="item"><span class="txt"><b>${x.tipo === 'apertura' ? 'Apertura' : 'Cierre'}, ${hace(x.creado_en)}</b><span class="chico suave">${esc(x.persona)} ${x.tipo === 'apertura' ? 'abrió con' : 'cerró y contó'} ${plata(x.contado)}${x.retirado ? `, guardó ${plata(x.retirado)}` : ''}${x.nota ? `. ${esc(x.nota)}` : ''}</span></span><b class="${d ? 'mal' : 'hay'}">${d ? (d < 0 ? 'Faltó ' : 'Sobró ') + plata(Math.abs(d)) : 'Cuadró'}</b>${x.resumen ? `<details class="dentro"><summary>Ver ventas y gastos</summary>${resumenDia(x.resumen)}</details>` : ''}</li>`; }).join('')}</ul>` : '<p class="suave">Aquí queda cada cierre con el nombre de quien contó.</p>'}`;
 }
 
 const COSA = { venta: 'Venta', cobro: 'Pagaron un saldo', devolucion: 'Devolución', anulacion: 'Venta anulada', base: 'Se puso en la caja', retiro: 'Se sacó de la caja', caja_menor: 'Caja menor', gasto: 'Gasto', personal: 'Gasto personal', pago: 'Pago de deuda', comision: 'Lo que descontaron', traslado: 'Traslado', ajuste: 'Ajuste', cierre: 'Cierre de caja' };
@@ -126,6 +131,8 @@ export const acciones = {
   accion(d) { S.accion = d.q || null; pintar(); if (['pago', 'abono'].includes(d.q)) scrollTo(0, 0); },
   'confirmar-cierre': () => hacer(async rpc => { const d = await rpc('cerrar_caja', { n: S.negocio, p_contado: $('#k-contado').value.trim() === '' ? null : numero($('#k-contado').value), p_retirado: numero($('#k-retirado').value), p_nota: $('#k-nota').value }); S.accion = null; return d; }, 'Caja cerrada'),
   'confirmar-abrir': () => hacer(async rpc => { await rpc('abrir_caja', { n: S.negocio, p_contado: $('#k-contado').value.trim() === '' ? null : numero($('#k-contado').value), p_nota: $('#k-nota')?.value || null }); S.accion = null; }, 'Caja abierta'),
+  'tipo-gasto'(d) { const v = $('#k-valor').value, t = $('#k-nota').value; S.item = d.g; pintar(); $('#k-valor').value = v; $('#k-nota').value = t; },
+  'confirmar-gasto': () => hacer(async rpc => { if (!GASTOS.includes(S.item)) throw Error('Toca en qué se gastó'); await rpc('gasto_caja', { n: S.negocio, p_valor: numero($('#k-valor').value), p_categoria: S.item, p_nota: $('#k-nota').value }); S.accion = S.item = null; }, 'Gasto anotado'),
   'confirmar-mover': () => hacer(async rpc => { await rpc('movimiento_caja', { n: S.negocio, p_clase: $('#k-que').value, p_valor: numero($('#k-valor').value), p_nota: $('#k-nota').value }); S.accion = null; }, 'Anotado'),
   async cuenta(d) { S.cuenta = d.c || null; S.accion = null; S.mes = hoy().slice(0, 8) + '01'; await cargar(); pintar(); scrollTo(0, 0); },
   'confirmar-traslado': () => hacer(async rpc => { await rpc('trasladar', { n: S.negocio, p_de: S.cuenta, p_a: $('#t-a').value, p_valor: numero($('#t-valor').value), p_nota: $('#t-nota').value, p_fecha: $('#t-fecha').value || null }); S.accion = null; }, 'Traslado guardado'),

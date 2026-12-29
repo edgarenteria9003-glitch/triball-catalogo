@@ -1,9 +1,9 @@
 // Vender, encargos y lista de ventas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, barra } from './base.js?v=b325e079';
-import { escaner } from './escaner.js?v=b325e079';
-import { hacer, pintar, ir, cargar } from './app.js?v=b325e079';
-import { datalist } from './inventario.js?v=b325e079';
-import { mostrar, compartir, sumaPagos } from './recibo.js?v=b325e079';
+import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, galeria, verFoto } from './base.js?v=47fd3cb8';
+import { escaner } from './escaner.js?v=47fd3cb8';
+import { hacer, pintar, ir, cargar } from './app.js?v=47fd3cb8';
+import { datalist } from './inventario.js?v=47fd3cb8';
+import { mostrar, compartir, sumaPagos } from './recibo.js?v=47fd3cb8';
 
 const C = () => S.carrito;
 const totalC = () => suma(C().items, i => i.precio * i.cantidad);
@@ -25,7 +25,7 @@ export function vVender() {
   if (c.paso === 'cobrar' && c.items.length) return G.A.cobra ? vCobrar() : vMandar();
   if (p) return elegir(p);
   const n = suma(c.items, i => i.cantidad);
-  return `<h1>Vender</h1>${mandas() && !G.A.caja ? '<div class="caja aviso2 cab"><b class="txt">La caja está cerrada</b><button data-a="ir" data-v="caja">Abrir la caja</button></div>' : ''}${vOrdenes()}${c.items.length ? `<ul class="lista">${c.items.map((i, k) => { const q = uno(i.producto); return `<li class="item">${mini(q)}<span class="txt">${linea(q, i)}${i.encargo ? '<span class="sello">Encargo</span>' : ''}</span>
+  return `<h1>Vender</h1>${mandas() && !G.A.caja ? '<div class="caja aviso2 cab"><b class="txt">La caja está cerrada</b><button data-a="ir" data-v="caja">Abrir la caja</button></div>' : ''}${vOrdenes()}${c.items.length ? `<ul class="lista">${c.items.map((i, k) => { const q = uno(i.producto); return `<li class="item">${i.foto ? verFoto(i.foto) : mini(q)}<span class="txt">${linea(q, i)}${i.encargo ? '<span class="sello">Encargo</span>' : ''}</span>
       <span class="paso"><button data-a="c-menos" data-k="${k}" aria-label="Quitar uno">−</button><b>${i.cantidad}</b><button data-a="c-mas" data-k="${k}" aria-label="Agregar uno">+</button></span>
       <span class="precios"><label class="preciof">Precio<input inputmode="numeric" data-plata data-precio="${k}" value="${(i.base ?? i.precio) ? (i.base ?? i.precio).toLocaleString('es-CO') : ''}"></label>
       <label class="preciof">Descuento<input inputmode="numeric" data-plata data-rebaja="${k}" placeholder="0" value="${i.base > i.precio ? (i.base - i.precio).toLocaleString('es-CO') : ''}"></label></span>${mandas() || !i.precio ? '' : `<span class="chico suave tope" id="tope-${k}">${textoTope(i)}</span>`}</li>`; }).join('')}</ul>
@@ -41,14 +41,14 @@ function elegir(p) {
   return `<button data-a="volver">Volver</button><div class="caja"><div class="cab">${mini(p, 1)}<div><h1>${esc(p.nombre)}</h1><div class="precio">${precio(p.precio)}</div>${p.desde < p.precio ? `<p class="chico">Algunos colores desde ${plata(p.desde)}</p>` : ''}</div></div>
     <div class="doble"><button data-a="modo" data-e="" aria-pressed="${!c.encargo}">Se lo lleva ya</button><button data-a="modo" data-e="1" aria-pressed="${c.encargo}">Es encargo</button></div>
     ${!c.encargo ? cs.filter(x => p.variantes.some(v => v.color === x)).map(x => `<h2>${esc(x || 'Toca la talla')}</h2>${bloque(x)}`).join('') : ''}
-    ${c.encargo || !cs.length || !p.variantes.some(v => v.contada) ? `<h2>${cs.length && !c.encargo ? 'Otro color' : 'Color y talla'}</h2>${campo('color', 'Color', c.color, 'list="colores" placeholder="Déjalo vacío si no tiene"')}${datalist(p)}<p></p><div class="chips">${p.tallas.map(t => `<button data-a="agregar" data-t="${esc(t)}">${t === 'Única' ? 'Agregar' : esc(t)}</button>`).join('')}</div>` : ''}</div>`;
+    ${c.encargo || !cs.length || !p.variantes.some(v => v.contada) ? `${c.encargo ? `<h2>¿Cuál quiere?</h2>${galeria(p, 'escoger-foto')}<div class="fila centro">${c.foto ? verFoto(c.foto) : ''}<label class="foto">${c.foto ? 'Cambiar la foto' : 'Tomar o subir una foto'}<input type="file" accept="image/*" data-subir=""></label></div>` : ''}<h2>${cs.length && !c.encargo ? 'Otro color' : 'Color y talla'}</h2>${campo('color', c.encargo ? 'Color o detalle (equipo, número)' : 'Color', c.color, 'list="colores" placeholder="Déjalo vacío si no tiene"')}${datalist(p)}<label>${c.encargo ? 'Toca la talla para agregarlo' : 'Talla'}</label><div class="chips">${p.tallas.map(t => `<button data-a="agregar" data-t="${esc(t)}">${t === 'Única' ? 'Agregar' : esc(t)}</button>`).join('')}</div>` : ''}</div>`;
 }
 export function agregarVenta(p, color, talla, encargo = false) {
-  const c = C(), i = c.items.find(i => i.producto === p.id && plano(i.color) === plano(color) && i.talla === talla && i.encargo === encargo), v = buscarV(p, color, talla);
+  const c = C(), i = !encargo && c.items.find(i => i.producto === p.id && plano(i.color) === plano(color) && i.talla === talla && i.encargo === encargo), v = buscarV(p, color, talla);
   if (!encargo && v?.contada && v.existencia <= (i?.cantidad || 0)) throw Error(v.existencia > 0 ? `De esa talla solo hay ${v.existencia}` : 'De esa talla no hay en la tienda. Véndela como encargo.');
-  if (i) i.cantidad++; else c.items.push({ producto: p.id, color, talla, cantidad: 1, precio: p.precio || 0, base: p.precio || 0, encargo });
+  if (i) i.cantidad++; else c.items.push({ producto: p.id, color, talla, cantidad: 1, precio: p.precio || 0, base: p.precio || 0, encargo, foto: encargo ? c.foto : null });
   if (c.paso === 'hecho') c.paso = 'lista';
-  Object.assign(c, { producto: null, color: '', encargo: false, pagos: [] }); S.busca = ''; pintar(); scrollTo(0, 0); toast('Agregado');
+  Object.assign(c, { producto: null, color: '', encargo: false, foto: null, pagos: [] }); S.busca = ''; pintar(); scrollTo(0, 0); toast('Agregado');
 }
 const pideCliente = (c, enc) => `<h2>Cliente</h2><p class="chico suave">${enc ? 'En los encargos el nombre es obligatorio.' : 'Opcional, sirve para cambios y para enviar el recibo.'}</p>
   <div class="fila">${campo('cliente', 'Nombre', c.cliente)}${campo('telefono', 'WhatsApp', c.telefono, 'inputmode="tel"')}</div>
@@ -91,11 +91,11 @@ export function vEncargos() {
   const l = G.X;
   return `<h1>${l.length ? `${l.length} ${l.length === 1 ? 'encargo' : 'encargos'} por entregar` : 'No hay encargos pendientes'}</h1>${G.A.avisar ? `<p class="aviso2"><b>${G.A.avisar === 1 ? 'Llegó un encargo' : `Llegaron ${G.A.avisar} encargos`}. ${mandas() ? 'Falta avisarle al cliente.' : 'Avísale al cliente.'}</b></p>` : ''}
   ${l.map(e => { const p = uno(e.producto), tarde = e.entrega && e.entrega < hoy(), w = whatsapp(e.telefono, `Hola ${e.cliente}, te escribimos de TRIBALL. Ya llegó tu encargo: ${p?.nombre} ${nombreV(e)}.${e.saldo ? ` El saldo es ${plata(e.saldo)}.` : ''}`);
-    return `<div class="caja"><div class="cab">${mini(p)}<div class="txt">${linea(p, e)}<span class="chico">${esc(e.cliente)} · venta ${e.venta}${mandas() ? ` · lo tiene ${esc(persona(e.vendedor))}` : ''}</span></div><span class="sello ${e.avisado ? 'ok' : ''}">${e.estado !== 'llego' ? 'Pedido' : e.avisado ? 'Avisado' : 'Falta avisar'}</span></div>
+    return `<div class="caja"><div class="cab">${e.foto ? verFoto(e.foto) : mini(p)}<div class="txt">${linea(p, e)}<span class="chico">${esc(e.cliente)} · venta ${e.venta}${mandas() ? ` · lo tiene ${esc(persona(e.vendedor))}` : ''}</span></div><span class="sello ${e.avisado ? 'ok' : ''}">${e.estado !== 'llego' ? 'Pedido' : e.avisado ? 'Avisado' : 'Falta avisar'}</span></div>
     <p class="chico">${e.entrega ? `<span class="${tarde ? 'mal' : ''}">Para el ${dia(e.entrega)}</span> · ` : ''}${e.saldo ? `<b>Debe ${plata(e.saldo)}</b>` : 'Pago completo'}${e.nota ? ' · ' + esc(e.nota) : ''}</p>
     ${S.accion === 'saldo' && S.venta === e.id ? `${campoPlata('e-valor', '¿Cuánto paga?', e.saldo)}<label>¿Cómo paga? Toca uno para guardar</label>${chipsMedio(cobran(), 'cobrar-saldo')}<p><button data-a="cancelar">Cancelar</button></p>`
     : S.accion === 'entregar' && S.venta === e.id ? `<p>${e.saldo ? `Todavía debe ${plata(e.saldo)}. ¿Se lo entregas y sigue debiendo?` : '¿Ya se lo entregaste?'}</p><p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="entregar-ya">${e.saldo ? 'Sí, sigue debiendo' : 'Sí, entregado'}</button></p>`
-    : `<p class="fila ancha">${e.estado === 'pedido' && mandas() ? `<button data-a="llego" data-id="${e.id}">Ya llegó</button>` : ''}${e.estado === 'llego' ? `${w ? `<a class="boton" href="${esc(w)}" target="_blank" rel="noopener">${e.avisado ? 'Escribirle otra vez' : 'Avisar por WhatsApp'}</a>` : ''}${e.avisado ? '' : `<button data-a="avisado" data-id="${e.id}">Ya le avisé</button>`}` : ''}${e.saldo && G.A.cobra ? `<button data-a="saldo" data-id="${e.id}">Cobrar saldo</button>` : ''}${e.saldo && !G.A.cobra ? '' : `<button class="principal" data-a="entregar" data-id="${e.id}">Entregar</button>`}</p>${e.saldo && !G.A.cobra ? '<p class="chico suave">Para entregarlo, primero paga el saldo en la caja.</p>' : ''}`}</div>`; }).join('')}`;
+    : `<p class="fila ancha">${e.foto ? '' : `<label class="foto">Agregar foto<input type="file" accept="image/*" data-subir="${e.id}"></label>`}${e.estado === 'pedido' && mandas() ? `<button data-a="llego" data-id="${e.id}">Ya llegó</button>` : ''}${e.estado === 'llego' ? `${w ? `<a class="boton" href="${esc(w)}" target="_blank" rel="noopener">${e.avisado ? 'Escribirle otra vez' : 'Avisar por WhatsApp'}</a>` : ''}${e.avisado ? '' : `<button data-a="avisado" data-id="${e.id}">Ya le avisé</button>`}` : ''}${e.saldo && G.A.cobra ? `<button data-a="saldo" data-id="${e.id}">Cobrar saldo</button>` : ''}${e.saldo && !G.A.cobra ? '' : `<button class="principal" data-a="entregar" data-id="${e.id}">Entregar</button>`}</p>${e.saldo && !G.A.cobra ? '<p class="chico suave">Para entregarlo, primero paga el saldo en la caja.</p>' : ''}`}</div>`; }).join('')}`;
 }
 
 const RANGOS = { hoy: ['Hoy', 0], semana: ['7 días', 6], mes: ['30 días', 29] };
@@ -136,6 +136,7 @@ const ventaActual = () => G.X.ventas.find(v => v.id === S.venta);
 export const acciones = {
   'vender-este'() { const p = uno(S.producto), v = p.variantes.find(v => v.id === S.marcada); if (C().paso === 'hecho') S.carrito = carritoVacio(); C().paso = 'lista';
     if (v && v.existencia > 0) { S.vista = 'vender'; agregarVenta(p, v.color, v.talla); } else { C().producto = p.id; C().color = v?.color || ''; C().encargo = !!v?.contada; ir('vender'); } },
+  'escoger-foto'(d) { C().foto = d.f; C().color = `Color #${d.i}`; pintar(); toast('Ahora toca la talla'); },
   modo(d) { C().encargo = !!d.e; pintar(); },
   agregar(d) { agregarVenta(uno(C().producto), d.c ?? $('#color').value.trim(), d.t, C().encargo); },
   'c-mas'(d) { const i = C().items[d.k], v = buscarV(uno(i.producto), i.color, i.talla); if (!i.encargo && v?.contada && v.existencia <= i.cantidad) throw Error(`De esa talla solo hay ${v.existencia}`); i.cantidad++; C().pagos = []; pintar(); },

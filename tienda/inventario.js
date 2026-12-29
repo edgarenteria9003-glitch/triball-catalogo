@@ -1,7 +1,7 @@
 // Buscar, ingresar, contar, revisar y etiquetas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, variante, buscarV, total, colores, nombreV, contado, mandas, dueno, toast, mini, linea, buscador, campo, campoPlata, hace, suma, conteoVacio } from './base.js?v=b325e079';
-import { escaner, barras } from './escaner.js?v=b325e079';
-import { hacer, pintar, ir } from './app.js?v=b325e079';
+import { $, G, S, esc, plata, precio, plano, numero, uno, variante, buscarV, total, colores, nombreV, contado, mandas, dueno, toast, mini, linea, buscador, campo, campoPlata, hace, suma, medios, opciones, compraVacia, galeria, conteoVacio } from './base.js?v=47fd3cb8';
+import { escaner, barras } from './escaner.js?v=47fd3cb8';
+import { hacer, pintar, ir } from './app.js?v=47fd3cb8';
 const MOTIVOS = ['Perdido', 'Dañado', 'Regalo', 'Uso interno', 'Error al digitar', 'Apareció'];
 
 function tallas(p, color) {
@@ -21,6 +21,7 @@ function ficha(p) {
   <div class="caja"><h2>${n ? n + ' en tienda' : contado(p) ? 'No hay en tienda' : 'Todavía no se ha contado'}</h2>
     ${cs.length ? cs.map(c => `${c ? `<b>${esc(c)}</b>` : ''}${tallas(p, c)}`).join('') : tallas(p, '')}
     ${contado(p) ? '<p class="chico suave">Lo que dice “Encargo” se pide como siempre.</p>' : ''}</div>
+  ${galeria(p, 'ampliar') ? `<div class="caja"><h2>Colores del catálogo</h2>${galeria(p, 'ampliar')}</div>` : ''}
   ${dueno() ? `<div class="caja"><h2>Solo lo ves tú</h2><dl><dt>Costo${p.costo && !p.costo_confirmado ? ' (de Alegra, sin confirmar)' : ''}</dt><dd>${p.costo ? plata(p.costo) : 'Falta'}</dd>
     ${p.costo && p.precio ? `<dt>Ganancia por unidad</dt><dd>${plata(p.precio - p.costo)}</dd>` : ''}</dl>
     <div class="fila">${campoPlata('n-precio', 'Precio de venta', p.precio)}${campoPlata('n-desde', 'Precio más bajo', p.desde)}${p.consignacion ? '' : campoPlata('n-costo', 'Costo', p.costo)}</div>
@@ -36,25 +37,55 @@ export function vBuscar() {
 }
 export const datalist = p => `<datalist id="colores">${colores(p).filter(Boolean).map(c => `<option value="${esc(c)}">`).join('')}</datalist>`;
 
-export function vIngresar() {
-  const p = S.producto && uno(S.producto), e = S.entrada, n = suma(e.items, i => i.cantidad);
-  if (S.accion === 'nuevo') return `<h1>Producto nuevo</h1><div class="caja">${campo('p-nombre', 'Nombre')}${campo('p-marca', 'Marca, si tiene')}
+const nuevo = () => `<h1>Producto nuevo</h1><div class="caja">${campo('p-nombre', 'Nombre')}${campo('p-marca', 'Marca, si tiene')}
     <label for="p-cat">Tipo</label><select id="p-cat">${[...new Set(G.D.productos.map(p => p.cat))].map(c => `<option>${esc(c)}</option>`).join('')}</select>
     <label for="p-tallas">Tallas</label><select id="p-tallas">${[...new Map(G.D.productos.map(p => [p.tallas.join(', '), p.tallas])).keys()].map(t => `<option>${esc(t)}</option>`).join('')}</select>
     <p class="chico suave">${dueno() ? 'Después le pones el precio y el costo en su ficha.' : 'Edgar le pone el precio.'}</p>
     <p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="crear-producto">Crear</button></p></div>`;
-  return `<h1>Ingresar mercancía</h1><p class="suave">Los encargos de clientes no van aquí: márcalos en Encargos.</p>
+// Escoger producto y tallas: lo usan Ingresar y Compras.
+const paso = (k, n, menos = 'menos', mas = 'mas') => `<span class="paso"><button data-a="${menos}" data-k="${k}" aria-label="Quitar uno">−</button><b>${n}</b><button data-a="${mas}" data-k="${k}" aria-label="Agregar uno">+</button></span>`;
+const agregar = () => { const p = S.producto && uno(S.producto);
+  return `<h2>Agregar producto</h2>${p ? `<div class="caja"><div class="cab">${mini(p)}<b>${esc(p.nombre)}</b></div>${galeria(p, 'color-foto')}${campo('color', 'Color', S.color, 'list="colores" placeholder="Déjalo vacío si no tiene"')}${datalist(p)}
+    <label>Toca cada talla, una vez por unidad</label><div class="chips">${p.tallas.map(t => { const n = suma(lista().filter(i => i.producto === p.id && i.talla === t && plano(i.color) === plano(S.color)), i => i.cantidad); return `<button data-a="talla-entrada" data-t="${esc(t)}" aria-pressed="${n > 0}">${esc(t)}${n ? ` (${n})` : ''}</button>`; }).join('')}</div><p><button data-a="volver">Listo, otro producto</button></p></div>`
+    : `${escaner()}${buscador('O búscalo')}<p><button class="ancho" data-a="producto-nuevo">Crear un producto que no aparece</button></p>`}`; };
+const lista = () => (S.vista === 'compras' ? S.compra : S.entrada).items;
+const quePaso = items => items.map(i => `${i.cantidad} × ${uno(i.producto)?.nombre || 'Producto'} ${nombreV(i)}`);
+
+export function vCompras() {
+  const c = S.compra, t = suma(c.items, i => i.cantidad * (i.costo || 0)), l = G.X;
+  if (S.accion === 'nuevo') return nuevo();
+  if (S.accion === 'compra') return `<button data-a="cancelar">Volver</button><h1>Anotar compra</h1>${campo('c-proveedor', '¿A quién le compraste?', c.proveedor)}
+    ${c.items.length ? `<h2>Lo que compraste</h2><ul class="lista">${c.items.map((i, k) => `<li class="item"><span class="txt">${linea(uno(i.producto), i)}</span>${paso(k, i.cantidad)}<label class="preciof">Costo unidad<input inputmode="numeric" data-plata data-costo="${k}" value="${i.costo ? i.costo.toLocaleString('es-CO') : ''}"></label></li>`).join('')}</ul>
+      <div class="totalv"><span>${suma(c.items, i => i.cantidad)} unidades</span><b id="c-total">${plata(t)}</b></div>` : ''}
+    ${agregar()}
+    ${c.items.length && !S.producto ? `<h2>¿Cómo la pagaste?</h2><div class="caja"><label for="c-medio">Pago</label><select id="c-medio"><option value="">La quedé debiendo</option>${opciones(medios(m => m.tipo !== 'credito').map(m => m.nombre), c.medio)}</select>
+      <div class="fila">${campo('c-doc', 'Número de factura', c.doc)}${c.medio ? '' : campo('c-vence', '¿Cuándo hay que pagarla?', c.vence, 'type="date"')}</div><p class="chico suave">${c.medio ? `Sale de ${esc(c.medio)}.` : 'Queda en Deudas.'} Cuando llegue, el administrador la ingresa y salen los códigos.</p><p><button class="principal ancho grande" data-a="guardar-compra">Guardar compra</button></p></div>` : ''}`;
+  const camino = l.filter(x => x.estado === 'camino'), ya = l.filter(x => x.estado !== 'camino');
+  const tarjeta = x => { const dif = x.recibidas ? suma(x.items.map((i, k) => i.cantidad - x.recibidas[k]), d => d) : 0; return `<div class="caja"><div class="cab"><div class="txt"><b>${esc(x.proveedor)}</b><span class="chico suave">${hace(x.cuando)}${x.documento ? ` · Factura ${esc(x.documento)}` : ''}</span></div><b>${plata(x.total)}</b></div>
+    <ul class="plana chico">${quePaso(x.items).map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="chico">${x.debe ? `<span class="mal">Debes ${plata(x.debe)}</span>` : 'Pagada'}${x.recibida_en ? ` · Llegó ${hace(x.recibida_en)}` : ''}${dif > 0 ? ` · <span class="mal">Faltaron ${dif}</span>` : dif < 0 ? ` · Llegaron ${-dif} de más` : ''}</p>
+    ${x.estado !== 'camino' ? '' : S.accion === 'quitar' && S.item === x.id ? `<p>${x.debe < x.total ? 'La plata vuelve a la cuenta de donde salió.' : 'También se quita de Deudas.'}</p><p class="fila"><button data-a="cancelar">No</button><button class="peligro" data-a="quitar-compra" data-id="${x.id}">Sí, quitar</button></p>` : `<p class="fila"><button data-a="item" data-q="quitar" data-id="${x.id}">Quitar</button></p>`}</div>`; };
+  return `<h1>Compras</h1><p class="suave">Anota lo que compras. Solo tú ves los costos.</p><p><button class="principal ancho grande" data-a="accion" data-q="compra">${c.items.length ? 'Seguir con la compra' : 'Anotar una compra'}</button></p>
+    <h2>${camino.length ? `En camino: ${camino.length}` : 'No hay compras en camino'}</h2>${camino.map(tarjeta).join('')}${ya.length ? `<h2>Ya llegaron</h2>${ya.map(tarjeta).join('')}` : ''}`;
+}
+function vRecibir(c) {
+  return `<button data-a="cancelar">Volver</button><h1>¿Llegó todo?</h1><p>Compra a <b>${esc(c.proveedor)}</b>. Cuenta y corrige lo que no coincida.</p>
+    <ul class="lista">${c.items.map((i, k) => `<li class="item">${mini(uno(i.producto))}<span class="txt">${linea(uno(i.producto), i)}<span class="chico ${S.recibe[k] === i.cantidad ? 'suave' : 'mal'}">Pedidos: ${i.cantidad}</span></span>${paso(k, S.recibe[k], 'r-menos', 'r-mas')}</li>`).join('')}</ul>
+    <p><button class="principal ancho grande" data-a="recibir-compra">Ingresar ${suma(S.recibe, x => x)} y hacer etiquetas</button></p>`;
+}
+export function vIngresar() {
+  const e = S.entrada, n = suma(e.items, i => i.cantidad), camino = G.X.filter(c => c.estado === 'camino'), r = S.accion === 'recibir' && camino.find(c => c.id === S.item);
+  if (S.accion === 'nuevo') return nuevo();
+  if (r) return vRecibir(r);
+  return `<h1>Ingresar mercancía</h1>${camino.length ? `<h2>Compras en camino</h2><ul class="lista">${camino.map(c => `<li class="item"><span class="txt"><b>${esc(c.proveedor)}</b><span class="chico suave">${suma(c.items, i => i.cantidad)} unidades · ${hace(c.cuando)}</span></span><button class="principal" data-a="abrir-compra" data-id="${c.id}">Ya llegó</button></li>`).join('')}</ul><h2>Otra mercancía</h2>` : ''}<p class="suave">Los encargos de clientes no van aquí: márcalos en Encargos.</p>
   ${campo('proveedor', 'Proveedor', e.proveedor, 'placeholder="¿Quién trajo la mercancía?"')}
   ${e.items.length ? `<h2>Lo que llegó: ${n} ${n === 1 ? 'unidad' : 'unidades'}</h2><ul class="lista">${e.items.map((i, k) => `<li class="item"><span class="txt">${linea(uno(i.producto), i)}</span><span class="paso"><button data-a="menos" data-k="${k}" aria-label="Quitar uno">−</button><b>${i.cantidad}</b><button data-a="mas" data-k="${k}" aria-label="Agregar uno">+</button></span></li>`).join('')}</ul>
     <p><button class="principal ancho" data-a="guardar-entrada">Guardar ingreso</button></p>` : ''}
-  <h2>Agregar producto</h2>${p ? `<div class="caja"><div class="cab">${mini(p)}<b>${esc(p.nombre)}</b></div>${campo('color', 'Color', S.color, 'list="colores" placeholder="Déjalo vacío si no tiene"')}${datalist(p)}
-    <label>Talla</label><div class="chips">${p.tallas.map(t => `<button data-a="talla-entrada" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><p><button data-a="volver">Cancelar</button></p></div>`
-    : `${escaner()}${buscador('O búscalo')}<p><button class="ancho" data-a="producto-nuevo">Crear un producto que no aparece</button></p>`}`;
+  ${agregar()}`;
 }
 export function agregarEntrada(producto, color, talla) {
-  const i = S.entrada.items.find(i => i.producto === producto && plano(i.color) === plano(color) && i.talla === talla);
-  if (i) i.cantidad++; else S.entrada.items.push({ producto, color, talla, cantidad: 1 });
-  S.producto = null; S.color = ''; S.busca = ''; pintar(); toast('Agregado');
+  const l = lista(), i = l.find(i => i.producto === producto && plano(i.color) === plano(color) && i.talla === talla);
+  if (i) i.cantidad++; else l.push({ producto, color, talla, cantidad: 1, ...(S.vista === 'compras' ? { costo: l.findLast(x => x.producto === producto)?.costo || uno(producto).costo || 0 } : {}) });
+  S.busca = ''; const y = scrollY, h = document.body.scrollHeight; pintar(); if (S.producto) scrollTo(0, y + document.body.scrollHeight - h); toast('Agregado');
 }
 export function vContar() {
   const c = S.conteo, p = c.producto && uno(c.producto);
@@ -100,14 +131,25 @@ export const acciones = {
   }, 'Guardado. Para que cambie en el catálogo, ve a Más y Precios del catálogo.'),
   ocultar: () => hacer(rpc => { const p = uno(S.producto); return rpc('guardar_producto', { p: p.id, p_nombre: p.nombre, p_activo: !p.activo }); }, 'Guardado'),
   'talla-entrada'(d) { agregarEntrada(S.producto, $('#color').value.trim(), d.t); },
-  mas(d) { S.entrada.items[d.k].cantidad++; pintar(); },
-  menos(d) { if (!--S.entrada.items[d.k].cantidad) S.entrada.items.splice(d.k, 1); pintar(); },
+  mas(d) { lista()[d.k].cantidad++; pintar(); },
+  menos(d) { if (!--lista()[d.k].cantidad) lista().splice(d.k, 1); pintar(); },
+  'color-foto'(d) { S.color = `Color #${d.i}`; pintar(); toast('Ahora toca las tallas'); },
+  'guardar-compra': () => hacer(async rpc => {
+    const c = S.compra; if (!c.proveedor.trim()) throw Error('Escribe a quién le compraste');
+    await rpc('registrar_compra', { n: S.negocio, p_id: c.id, p_proveedor: c.proveedor, p_items: c.items, p_medio: c.medio || null, p_documento: c.doc || null, p_vence: c.medio ? null : c.vence || null });
+    S.compra = compraVacia(); S.accion = null; scrollTo(0, 0);
+  }, 'Compra guardada. Al administrador le aparece en Ingresar mercancía.'),
+  'quitar-compra': d => hacer(async rpc => { await rpc('cancelar_compra', { p_id: d.id }); S.accion = null; }, 'Compra quitada'),
+  'abrir-compra'(d) { S.accion = 'recibir'; S.item = d.id; S.recibe = G.X.find(c => c.id === d.id).items.map(i => i.cantidad); pintar(); scrollTo(0, 0); },
+  'r-mas'(d) { S.recibe[d.k]++; pintar(); }, 'r-menos'(d) { S.recibe[d.k] = Math.max(0, S.recibe[d.k] - 1); pintar(); },
+  'recibir-compra': () => hacer(async rpc => { S.etiquetas = await rpc('recibir_compra', { p_id: S.item, p_cantidades: S.recibe }); S.accion = null; S.vista = 'etiquetas'; scrollTo(0, 0); }, 'Ya está en la tienda. Imprime las etiquetas.'),
   'producto-nuevo'() { S.accion = 'nuevo'; pintar(); scrollTo(0, 0); },
   'crear-producto': () => hacer(async rpc => {
     const id = await rpc('crear_producto', { n: S.negocio, p_nombre: $('#p-nombre').value.trim() || (() => { throw Error('Escribe el nombre'); })(), p_marca: $('#p-marca').value.trim() || null, p_categoria: $('#p-cat').value, p_tallas: $('#p-tallas').value.split(', ') });
-    S.accion = null; S.producto = id;
+    S.accion = S.vista === 'compras' ? 'compra' : null; S.producto = id;
   }, 'Producto creado'),
   'guardar-entrada': () => hacer(async rpc => {
+    S.producto = null;
     const e = S.entrada; if (!e.proveedor.trim()) throw Error('Escribe el proveedor');
     const items = []; for (const i of e.items) items.push({ variante: await rpc('crear_variante', { p: i.producto, p_color: i.color, p_talla: i.talla }), cantidad: i.cantidad });
     await rpc('ingresar_mercancia', { n: S.negocio, p_proveedor: e.proveedor, p_nota: null, items });
@@ -130,3 +172,12 @@ export const acciones = {
   'etiquetas-producto'() { S.etiquetas = uno(S.producto).variantes.map(v => ({ variante: v.id, cantidad: Math.max(1, v.existencia) })); ir('etiquetas'); },
   imprimir() { print(); },
 };
+export function escribir(t) {
+  const c = S.compra;
+  if (t.dataset.costo) { const i = c.items[t.dataset.costo], n = numero(t.value), antes = i.costo; i.costo = n;
+    // El mismo producto casi siempre cuesta igual en todas las tallas: copia el costo a las que no se han tocado.
+    c.items.forEach((o, k) => { if (o !== i && o.producto === i.producto && (!o.costo || o.costo === antes)) { o.costo = n; const e = document.querySelector(`[data-costo="${k}"]`); if (e) e.value = n ? n.toLocaleString('es-CO') : ''; } });
+    $('#c-total').textContent = plata(suma(c.items, i => i.cantidad * (i.costo || 0))); }
+  else if (t.id === 'color') S.color = t.value;
+  else if (['c-proveedor', 'c-medio', 'c-doc', 'c-vence'].includes(t.id)) c[t.id.slice(2)] = t.value;
+}
