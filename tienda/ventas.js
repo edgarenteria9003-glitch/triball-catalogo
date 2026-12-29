@@ -1,9 +1,9 @@
 // Vender, encargos y lista de ventas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, galeria, verFoto } from './base.js?v=d3f606df';
-import { escaner } from './escaner.js?v=d3f606df';
-import { hacer, pintar, ir, cargar } from './app.js?v=d3f606df';
-import { datalist } from './inventario.js?v=d3f606df';
-import { mostrar, compartir, sumaPagos } from './recibo.js?v=d3f606df';
+import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, galeria, verFoto } from './base.js?v=c80d47b4';
+import { escaner } from './escaner.js?v=c80d47b4';
+import { hacer, pintar, ir, cargar } from './app.js?v=c80d47b4';
+import { datalist } from './inventario.js?v=c80d47b4';
+import { mostrar, compartir, sumaPagos } from './recibo.js?v=c80d47b4';
 
 const C = () => S.carrito;
 const totalC = () => suma(C().items, i => i.precio * i.cantidad);

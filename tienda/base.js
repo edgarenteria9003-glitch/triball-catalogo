@@ -1,5 +1,5 @@
 // Lo que comparten todas las pantallas.
-import { CONFIG } from './config.js?v=d3f606df';
+import { CONFIG } from './config.js?v=c80d47b4';
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const plata = n => (n < 0 ? '−' : '') + '$' + Math.abs(n || 0).toLocaleString('es-CO');
@@ -22,7 +22,7 @@ export const carritoVacio = () => ({ id: crypto.randomUUID(), paso: 'lista', ite
 export const compraVacia = () => ({ id: crypto.randomUUID(), proveedor: '', items: [], medio: '', doc: '', vence: '' });
 export const conteoVacio = () => ({ producto: null, color: '', valores: {}, motivos: {}, revisar: false });
 export const S = { vista: 'vender', producto: null, marcada: null, busca: '', color: '', codigo: null, entrada: { proveedor: '', items: [] }, conteo: conteoVacio(), carrito: carritoVacio(),
-  venta: null, accion: null, rango: 'hoy', mes: hoy().slice(0, 8) + '01', marcadas: [], etiquetas: [], negocio: null, cat: '', ver: 30, compra: compraVacia(), recibe: [] };
+  venta: null, accion: null, rango: 'hoy', mes: hoy().slice(0, 8) + '01', marcadas: [], etiquetas: [], negocio: null, cat: '', ver: 30, informe: 'resumen', orden: 'ventas', compra: compraVacia(), recibe: [] };
 const LLAVE = 'triball-pantalla-2';
 export const recordar = () => { try { localStorage.setItem(LLAVE, JSON.stringify(S)); } catch { /* sin guardar */ } };
 export const recuperar = () => { try { Object.assign(S, JSON.parse(localStorage.getItem(LLAVE))); S.venta = S.accion = null; S.mes = hoy().slice(0, 8) + '01'; } catch { /* arranca limpio */ } };

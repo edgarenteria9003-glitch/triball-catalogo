@@ -1,10 +1,10 @@
 // Caja, por cobrar, deudas, gastos, reportes, precios del catálogo y equipo.
-import { $, G, S, esc, plata, precio, numero, fechaDe, dueno, medios, toast, mini, campo, campoPlata, chipsMedio, hace, hoy, dia, mesDe, otroMes, finMes, suma, barra, opciones } from './base.js?v=d3f606df';
-import { hacer, pintar, cargar } from './app.js?v=d3f606df';
-const real = () => medios(m => m.tipo !== 'credito' && (m.tipo !== 'guardado' || dueno())), pct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 : 0;
+import { $, G, S, esc, plata, precio, numero, fechaDe, dueno, medios, toast, mini, campo, campoPlata, hace, hoy, dia, mesDe, otroMes, suma, opciones } from './base.js?v=c80d47b4';
+import { hacer, pintar, cargar } from './app.js?v=c80d47b4';
+const real = () => medios(m => m.tipo !== 'credito' && (m.tipo !== 'guardado' || dueno()));
 const NOMBRE = { base: 'Entró a la caja', retiro: 'Se sacó de la caja' }, GASTOS = ['Flete o envío', 'Bolsas', 'Refrigerio', 'Aseo', 'Transporte', 'Otro'];
 // Lo que pasó en el día: sirve para la caja abierta y para cada cierre guardado.
-const resumenDia = r => { const f = (t, n, c = '') => `<dt class="${c}">${t}</dt><dd class="${c}">${plata(n)}</dd>`;
+export const resumenDia = r => { const f = (t, n, c = '') => `<dt class="${c}">${t}</dt><dd class="${c}">${plata(n)}</dd>`;
   return `<dl>${f(`Vendido (${r.cuantas} ${r.cuantas === 1 ? 'venta' : 'ventas'})`, r.vendido, 'fuerte')}${r.entro.map(m => f(`Entró por ${esc(m.medio)}`, m.valor)).join('')}${r.credito.map(m => f(`${esc(m.medio)}, por cobrar`, m.valor)).join('')}${r.gastos.length ? f('Gastos de la caja', -suma(r.gastos, g => g.valor), 'fuerte') : ''}${r.gastos.map(g => f(`${esc(g.categoria)}${g.nota ? `<span class="chico suave">${esc(g.nota)}</span>` : ''}`, -g.valor)).join('')}</dl>`; };
 
 export function vCaja() {
@@ -59,7 +59,7 @@ export function vCuentas() {
 }
 const difTexto = (debe, entro) => entro < debe ? `Los ${plata(debe - entro)} que faltan quedan como descuento.` : entro > debe ? 'Es más de lo que marcaste.' : '';
 
-const mesNav = () => `<div class="mes"><button data-a="mes" data-n="-1" aria-label="Mes anterior">‹</button><b>${mesDe(S.mes)}</b><button data-a="mes" data-n="1" aria-label="Mes siguiente" ${S.mes >= hoy().slice(0, 8) + '01' ? 'disabled' : ''}>›</button></div>`;
+export const mesNav = () => `<div class="mes"><button data-a="mes" data-n="-1" aria-label="Mes anterior">‹</button><b>${mesDe(S.mes)}</b><button data-a="mes" data-n="1" aria-label="Mes siguiente" ${S.mes >= hoy().slice(0, 8) + '01' ? 'disabled' : ''}>›</button></div>`;
 export function vGastos() {
   const { fijos, gastos } = G.X, activos = fijos.filter(f => f.activo), pagado = suma(activos, f => Math.min(f.pagado, f.valor)), tot = suma(activos, f => f.valor);
   const ed = S.accion === 'fijo' && (fijos.find(f => f.id === S.item) || { id: '', nombre: '', valor: '', dia: '', activo: true });
@@ -75,29 +75,6 @@ export function vGastos() {
   <h2>Lo que salió en ${mesDe(S.mes)}</h2>${gastos.length ? `<ul class="lista">${gastos.map(g => `<li class="item"><span class="txt"><b class="${g.corregido ? 'tachado' : ''}">${esc(g.categoria)}</b><span class="chico suave">${dia(g.fecha)} · ${esc(g.medio)}${g.nota ? ' · ' + esc(g.nota) : ''}${g.clase === 'personal' ? ' · Personal' : ''}</span></span><b class="${g.corregido ? 'tachado' : ''}">${plata(g.valor)}</b>${g.corregido ? '' : `<button data-a="revertir" data-id="${g.id}">Quitar</button>`}</li>`).join('')}</ul>` : '<p class="suave">No hay gastos anotados este mes.</p>'}`;
 }
 
-export function resultado(r) {
-  const netas = r.ventas - r.devoluciones, bruta = netas - r.costo, gastos = suma(r.gastos, g => g.valor), res = bruta - r.financieras - gastos - r.ajustes, margen = pct(bruta - r.financieras, netas);
-  return { netas, bruta, gastos, res, margen, equilibrio: margen > 0 ? Math.round(r.fijos / (margen / 100)) : null };
-}
-export function vReportes() {
-  const { r, com } = G.X, x = resultado(r), f = (t, n, c = '') => `<dt class="${c}">${t}</dt><dd class="${c}">${plata(n)}</dd>`, lista = (l, k = 'valor') => l.length ? l.map(y => barra(y.nombre, y[k], Math.max(...l.map(z => z[k])))).join('') : '<p class="suave">Sin datos este mes.</p>';
-  const dias = Object.fromEntries(r.dias.map(d => [d.dia, d.valor])), ult = +finMes(S.mes).slice(8), max = Math.max(1, ...r.dias.map(d => d.valor));
-  return `<h1>Resultados</h1>${mesNav()}
-  <div class="caja"><h2>${x.res >= 0 ? 'La tienda va ganando' : 'La tienda va perdiendo'}</h2><div class="precio ${x.res >= 0 ? 'hay' : 'mal'}">${plata(x.res)}</div>
-    <dl>${f('Ventas', r.ventas)}${r.devoluciones ? f('Devoluciones', -r.devoluciones) : ''}${f('Costo de lo vendido', -r.costo)}${f('Ganancia antes de gastos', x.bruta, 'fuerte')}${r.financieras ? f('Lo que cobraron Addi, tarjetas y otros', -r.financieras) : ''}${f('Gastos anotados', -x.gastos)}${r.ajustes ? f('Mercancía perdida o ajustada', -r.ajustes) : ''}${f('Resultado', x.res, 'fuerte')}</dl>
-    ${r.sin_costo ? `<p class="aviso2">Hay ${plata(r.sin_costo)} en ventas de productos sin costo. El resultado real es menor. Ponles el costo en su ficha.</p>` : ''}
-    <p class="chico suave">Solo cuenta los gastos que ya anotaste.${r.personal ? ` Lo personal (${plata(r.personal)}) va aparte.` : ''}${r.descuentos ? ` Diste ${plata(r.descuentos)} en descuentos.` : ''}${r.consignacion ? ` De la consignación hay que entregar ${plata(r.consignacion)}.` : ''}</p></div>
-  <div class="caja"><h2>¿Cuánto hay que vender para no perder?</h2>${x.equilibrio ? `<div class="precio">${plata(x.equilibrio)}</div><p>Es lo que cubre los gastos fijos de ${plata(r.fijos)}, con una ganancia de ${String(x.margen).replace('.', ',')}% por venta.</p><div class="meta"><i style="width:${Math.min(100, x.netas / x.equilibrio * 100)}%"></i></div><p class="chico">${x.netas >= x.equilibrio ? 'Ya lo pasaste este mes.' : `Faltan ${plata(x.equilibrio - x.netas)}.`}</p>` : '<p class="suave">Se calcula apenas haya ventas con costo.</p>'}</div>
-  <div class="caja"><h2>Ventas por día</h2><div class="dias" role="img" aria-label="Ventas de cada día del mes">${Array.from({ length: ult }, (_, i) => { const d = S.mes.slice(0, 8) + String(i + 1).padStart(2, '0'), v = dias[d] || 0; return `<span title="${dia(d)}: ${plata(v)}"><i style="height:${Math.max(0, v / max * 100)}%"></i></span>`; }).join('')}</div><div class="eje"><span>1</span><span>${Math.round(ult / 2)}</span><span>${ult}</span></div><p class="chico suave">El mejor día: ${r.dias.length ? `${dia(r.dias.reduce((a, b) => b.valor > a.valor ? b : a).dia)}, ${plata(max)}` : 'todavía no hay'}. ${r.cuantas} ventas en el mes.</p></div>
-  <div class="caja"><h2>Quién vendió</h2>${com.filter(c => c.ventas).length ? com.filter(c => c.ventas).map(c => barra(c.nombre, c.ventas, com[0].ventas, `${plata(c.ventas)}${c.comision ? ` · ganó bono de ${plata(c.comision)}` : ''}`)).join('') : '<p class="suave">Sin ventas este mes.</p>'}</div>
-  <div class="caja"><h2>Cómo pagaron</h2>${lista(r.medios)}</div>
-  <div class="caja"><h2>Qué se vende más</h2>${r.productos.length ? r.productos.map(p => barra(`${p.nombre} (${p.unidades})`, p.valor, r.productos[0].valor)).join('') : '<p class="suave">Sin ventas este mes.</p>'}</div>
-  <div class="caja"><h2>Por tipo de producto</h2>${lista(r.categorias)}</div>
-  ${r.gastos.length ? `<div class="caja"><h2>En qué se fue la plata</h2>${lista(r.gastos)}</div>` : ''}
-  <div class="caja"><h2>Cómo está la tienda hoy</h2><dl>${f('Mercancía contada o ingresada, al costo', r.inventario.valor)}${f('Le deben a la tienda', r.cobrar)}${f('La tienda debe', -r.pagar)}</dl>${r.alegra.valor ? `<p class="chico suave">Alegra decía ${plata(r.alegra.valor)} en mercancía (${r.alegra.unidades} unidades). Se compara cuando termine el conteo.</p>` : ''}</div>
-  ${r.quietos.length ? `<div class="caja"><h2>Mercancía quieta: más de 60 días sin moverse</h2><ul class="plana">${r.quietos.map(q => `<li><span>${esc(q.nombre)} (${q.unidades})</span><b>${q.valor ? plata(q.valor) : 'Sin costo'}</b></li>`).join('')}</ul></div>` : ''}
-  <p class="fila"><button data-a="copiar-reporte">Copiar para Excel</button></p>`;
-}
 
 const cambiados = () => G.D.productos.filter(p => p.slug && !p.slug.startsWith('remate-') && p.activo && p.precio && (p.precio !== p.publicado || (p.desde || p.precio) !== p.desde_publicado));
 export function vPrecios() {
@@ -154,10 +131,6 @@ export const acciones = {
   'guardar-fijo': () => fijo(true), 'quitar-fijo': () => fijo(false),
   'guardar-gasto': () => hacer(async rpc => { const g = S.gasto; await rpc('registrar_gasto', { n: S.negocio, p_valor: numero($('#g-valor').value), p_categoria: $('#g-cat').value, p_nota: $('#g-nota').value, p_medio: $('#g-medio').value, p_fecha: $('#g-fecha').value || null, p_fijo: g && g.nombre === $('#g-cat').value.trim() ? g.fijo : null, p_personal: !!$('#g-tipo').value }); S.gasto = null; }, 'Gasto guardado'),
   revertir: d => hacer(rpc => rpc('revertir', { p_id: d.id }), 'Corregido. Queda el rastro.'),
-  async 'copiar-reporte'() {
-    const { r, com } = G.X, x = resultado(r), t = [['Mes', S.mes.slice(0, 7)], ['Ventas', r.ventas], ['Devoluciones', r.devoluciones], ['Costo', r.costo], ['Ganancia antes de gastos', x.bruta], ['Addi, tarjetas y otros', r.financieras], ...r.gastos.map(g => ['Gasto: ' + g.nombre, g.valor]), ['Ajustes de mercancía', r.ajustes], ['Resultado', x.res], ['Ventas de productos sin costo', r.sin_costo], ['Gastos fijos', r.fijos], ...r.medios.map(m => ['Pagaron con ' + m.nombre, m.valor]), ...com.map(c => ['Vendió ' + c.nombre, c.ventas]), ['Por cobrar', r.cobrar], ['Por pagar', r.pagar]];
-    try { await navigator.clipboard.writeText(t.map(l => l.join('\t')).join('\n')); toast('Copiado. Pégalo en Excel.'); } catch { throw Error('Este navegador no deja copiar'); }
-  },
   publicar: () => hacer(rpc => rpc('publicar_precios', { n: S.negocio, p_productos: cambiados().map(p => p.id) }), 'Listo. El catálogo ya tiene los precios nuevos.'),
   persona(d) { S.accion = 'persona'; S.item = d.id; pintar(); },
   'guardar-persona': () => hacer(async rpc => {

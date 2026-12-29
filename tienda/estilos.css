@@ -37,7 +37,7 @@ video{width:100%;max-height:46vh;object-fit:cover;border-radius:8px;background:#
 .lista li{border-bottom:1px solid var(--linea)}.lista li:last-child{border:0}
 .lista li>button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;font-weight:400;padding:10px 12px;border-radius:12px}
 .lista .txt{flex:1}.lista b{display:block}
-.mini{flex:none;width:56px;height:56px;background-image:url(fotos.jpg?v=d3f606df);background-color:#fff;border-radius:6px}
+.mini{flex:none;width:56px;height:56px;background-image:url(fotos.jpg?v=c80d47b4);background-color:#fff;border-radius:6px}
 .mini.g{width:112px;height:112px}
 .hay{color:var(--hay);font-weight:700}.mal{color:var(--mal);font-weight:700}
 .caja{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:14px 16px;margin:12px 0}
@@ -97,3 +97,6 @@ details{background:#fff;border:1px solid var(--linea);border-radius:12px;margin:
 dialog.grande{border:0;border-radius:12px;padding:12px;max-width:min(94vw,720px)}dialog.grande img{display:block;max-width:100%;max-height:78vh;margin:0 auto 12px;border-radius:8px}dialog::backdrop{background:#000b}
 details.dentro{flex:1 1 100%;margin:0;border:0}details.dentro summary{padding:4px 0;min-height:44px;font-weight:600;font-size:14px}
 .lista li>button.fotop{width:72px;padding:0;border-radius:8px;display:block}
+.rueda{overflow-x:auto;margin:12px -4px}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 4px;border-top:1px solid var(--linea);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}thead th{border:0;font-size:13px;color:var(--suave);font-weight:600}tbody th,thead th:first-child{text-align:left;white-space:normal;font-weight:400}tr.fuerte>*{font-weight:800}td .chico{display:block;font-weight:400}
+.oculto{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.der{text-align:right;flex:none}.der>*{display:block}.dentroi{padding:4px 16px 16px;border-top:1px solid var(--linea)}.dentroi h3{font-size:16px;margin:16px 0 6px}.dentroi dl{margin-top:10px}.dentroi dd{overflow-wrap:anywhere}
+.chips+.mes{margin-top:14px}
