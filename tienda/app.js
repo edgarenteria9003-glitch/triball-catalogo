@@ -1,10 +1,11 @@
 // Arranque, entrada con clave, menú y permisos de pantalla.
-import { CONFIG } from './config.js?v=d3f606df';
-import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, cargarFotos, ampliar, subirFoto, compraVacia, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=d3f606df';
-import * as escaner from './escaner.js?v=d3f606df';
-import * as inv from './inventario.js?v=d3f606df';
-import * as ven from './ventas.js?v=d3f606df';
-import * as pla from './plata.js?v=d3f606df';
+import { CONFIG } from './config.js?v=c80d47b4';
+import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, cargarFotos, ampliar, subirFoto, compraVacia, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=c80d47b4';
+import * as escaner from './escaner.js?v=c80d47b4';
+import * as inv from './inventario.js?v=c80d47b4';
+import * as ven from './ventas.js?v=c80d47b4';
+import * as pla from './plata.js?v=c80d47b4';
+import * as inf from './informes.js?v=c80d47b4';
 
 const TODOS = ['vendedor', 'administrador', 'dueno'], ADM = ['administrador', 'dueno'], DUE = ['dueno'];
 const n = () => ({ n: S.negocio });
@@ -14,7 +15,7 @@ const VISTAS = {
   compras: ['Compras', DUE, inv.vCompras, rpc => rpc('compras', n())], ingresar: ['Ingresar mercancía', ADM, inv.vIngresar, rpc => rpc('compras', n())], contar: ['Contar la tienda', ADM, inv.vContar], caja: ['Caja', ADM, pla.vCaja, rpc => rpc('caja', n())],
   bancos: ['Bancos y efectivo', DUE, pla.vBancos, async rpc => { const [b, m] = await Promise.all([rpc('bancos', n()), S.cuenta ? rpc('libro_cuenta', { ...n(), p_cuenta: S.cuenta, p_desde: S.mes, p_hasta: finMes(S.mes) }) : null]); return { b, m }; }],
   cobrar: ['Por cobrar', ADM, pla.vCuentas, rpc => rpc('lista_cuentas', { ...n(), p_tipo: 'cobrar' })],
-  revisar: ['Aprobar conteos', DUE, inv.vRevisar, rpc => rpc('por_revisar', n())], reportes: ['Resultados', DUE, pla.vReportes, async rpc => { const [r, com] = await Promise.all([rpc('reporte', { ...n(), p_desde: S.mes, p_hasta: finMes(S.mes) }), rpc('comisiones', { ...n(), p_mes: S.mes })]); return { r, com }; }],
+  revisar: ['Aprobar conteos', DUE, inv.vRevisar, rpc => rpc('por_revisar', n())], reportes: ['Informes', DUE, inf.vInformes, rpc => inf.pedir(rpc)],
   deudas: ['Deudas', DUE, pla.vCuentas, rpc => rpc('lista_cuentas', { ...n(), p_tipo: 'pagar' })], gastos: ['Gastos', DUE, pla.vGastos, rpc => rpc('lista_gastos', { ...n(), p_mes: S.mes })],
   precios: ['Precios del catálogo', DUE, pla.vPrecios], equipo: ['Equipo y ajustes', TODOS, pla.vEquipo, async rpc => ({ com: dueno() ? await rpc('comisiones', { ...n(), p_mes: hoy() }) : [], factores: dueno() ? await G.M.factores() : [] })],
   etiquetas: ['Etiquetas', ADM, inv.vEtiquetas], mas: ['Más', TODOS, vMas],
@@ -97,7 +98,7 @@ function alEscanear(c) {
 escaner.conectar(c => { if (!G.D) return; try { alEscanear(c); } catch (e) { toast(e.message, true); } });
 
 const ACCIONES = {
-  ...inv.acciones, ...ven.acciones, ...pla.acciones, camara: escaner.camara,
+  ...inv.acciones, ...ven.acciones, ...pla.acciones, ...inf.acciones, camara: escaner.camara,
   ir: d => ir(d.v), ampliar: d => ampliar(d.f),
   cat(d) { S.cat = d.c; S.ver = 30; $('#resultados').innerHTML = resultados(); $('.desliza [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
   'ver-mas'() { S.ver += 60; $('#resultados').innerHTML = resultados(); },
@@ -184,7 +185,7 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
 recuperar();
 try {
   const avisar = t => $('main').innerHTML = `<p class="cargando">${esc(t)}</p>`;
-  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=d3f606df' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=d3f606df').then(r => r.json())]);
+  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=c80d47b4' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=c80d47b4').then(r => r.json())]);
   G.M = motor; G.fotos = fotos;
   document.body.classList.toggle('prueba', G.M.prueba);
   if (G.M.prueba) $('#rol').value = G.M.rol;

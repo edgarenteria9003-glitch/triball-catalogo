@@ -1,5 +1,5 @@
 // Recibo de la tienda como imagen, para compartirlo por WhatsApp o guardarlo. No es factura electrónica.
-import { G, plata, uno, nombreV, persona, hace } from './base.js?v=d3f606df';
+import { G, plata, uno, nombreV, persona, hace } from './base.js?v=c80d47b4';
 const F = (n, p = 400, mas = '') => `${mas} ${p} ${n}px Archivo, sans-serif`;
 export async function dibujar(v) {
   await Promise.all([F(40), F(40, 700), F(90, 900, 'italic')].map(f => document.fonts.load(f))).catch(() => {});

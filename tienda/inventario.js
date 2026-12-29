@@ -1,7 +1,7 @@
 // Buscar, ingresar, contar, revisar y etiquetas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, variante, buscarV, total, colores, nombreV, contado, mandas, dueno, toast, mini, linea, buscador, campo, campoPlata, hace, suma, medios, opciones, compraVacia, galeria, conteoVacio } from './base.js?v=d3f606df';
-import { escaner, barras } from './escaner.js?v=d3f606df';
-import { hacer, pintar, ir } from './app.js?v=d3f606df';
+import { $, G, S, esc, plata, precio, plano, numero, uno, variante, buscarV, total, colores, nombreV, contado, mandas, dueno, toast, mini, linea, buscador, campo, campoPlata, hace, suma, medios, opciones, compraVacia, galeria, conteoVacio } from './base.js?v=c80d47b4';
+import { escaner, barras } from './escaner.js?v=c80d47b4';
+import { hacer, pintar, ir } from './app.js?v=c80d47b4';
 const MOTIVOS = ['Perdido', 'Dañado', 'Regalo', 'Uso interno', 'Error al digitar', 'Apareció'];
 
 function tallas(p, color) {
