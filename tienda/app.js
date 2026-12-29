@@ -1,10 +1,10 @@
 // Arranque, entrada con clave, menú y permisos de pantalla.
-import { CONFIG } from './config.js?v=5d99c3a6';
-import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=5d99c3a6';
-import * as escaner from './escaner.js?v=5d99c3a6';
-import * as inv from './inventario.js?v=5d99c3a6';
-import * as ven from './ventas.js?v=5d99c3a6';
-import * as pla from './plata.js?v=5d99c3a6';
+import { CONFIG } from './config.js?v=b325e079';
+import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=b325e079';
+import * as escaner from './escaner.js?v=b325e079';
+import * as inv from './inventario.js?v=b325e079';
+import * as ven from './ventas.js?v=b325e079';
+import * as pla from './plata.js?v=b325e079';
 
 const TODOS = ['vendedor', 'administrador', 'dueno'], ADM = ['administrador', 'dueno'], DUE = ['dueno'];
 const n = () => ({ n: S.negocio });
@@ -23,7 +23,7 @@ const dueno = () => G.D.rol === 'dueno';
 const puede = v => VISTAS[v]?.[1].includes(G.D.rol);
 const abajo = () => mandas() ? ['vender', 'buscar', 'encargos', 'ventas', 'mas'] : G.M.prueba ? ['vender', 'buscar', 'encargos', 'ventas'] : ['vender', 'buscar', 'encargos', 'ventas', 'mas'];
 function vMas() {
-  const grupo = (t, l) => { const m = l.filter(puede); return m.length ? `<h2>${t}</h2><div class="menu">${m.map(v => `<button data-a="ir" data-v="${v}">${v === 'equipo' && !dueno() ? 'Mi cuenta' : VISTAS[v][0]}${v === 'revisar' && G.D.por_aprobar ? `<i>${G.D.por_aprobar}</i>` : ''}</button>`).join('')}</div>` : ''; };
+  const grupo = (t, l) => { const m = l.filter(puede); return m.length ? `<h2>${t}</h2><div class="menu">${m.map(v => `<button data-a="ir" data-v="${v}">${v === 'equipo' && !dueno() ? 'Mi cuenta' : VISTAS[v][0]}${v === 'caja' ? `<small>${G.A.caja ? 'Abierta' : 'Cerrada'}</small>` : ''}${v === 'revisar' && G.D.por_aprobar ? `<i>${G.D.por_aprobar}</i>` : ''}</button>`).join('')}</div>` : ''; };
   return `<h1>${esc(G.D.negocio.nombre)}</h1>${grupo('Mercancía', ['ingresar', 'contar', 'revisar', 'precios'])}${grupo('Plata', ['bancos', 'caja', 'cobrar', 'deudas', 'gastos', 'reportes'])}${grupo('Personas', ['equipo'])}
   ${G.negocios?.length > 1 ? `<h2>Cambiar de negocio</h2><div class="menu">${G.negocios.map(x => `<button data-a="negocio" data-id="${x.id}">${esc(x.nombre)}</button>`).join('')}</div>` : ''}`;
 }
@@ -33,10 +33,13 @@ export function pintar() {
   if (!puede(S.vista)) S.vista = 'vender';
   const v = VISTAS[S.vista];
   $('main').innerHTML = v[3] && G.de !== S.vista ? '<p class="suave">Cargando…</p>' : v[2]();
-  const l = abajo(), en = l.includes(S.vista) ? S.vista : 'mas', enCarro = S.carrito.items.reduce((a, i) => a + i.cantidad, 0);
-  $('nav').hidden = false;
-  $('nav>div').innerHTML = l.map(k => `<button data-a="ir" data-v="${k}" ${k === en ? 'aria-current="page"' : ''}>${VISTAS[k][0]}${k === 'mas' && G.D.por_aprobar && dueno() ? `<i>${G.D.por_aprobar}</i>` : ''}${k === 'vender' && enCarro ? `<i>${enCarro}</i>` : ''}</button>`).join('');
+  pintarMenu();
   recordar();
+}
+function pintarMenu() {
+  const l = abajo(), cola = G.A.cobra ? G.A.ordenes.length : 0, en = l.includes(S.vista) ? S.vista : 'mas', enCarro = S.carrito.items.reduce((a, i) => a + i.cantidad, 0);
+  $('nav').hidden = false;
+  $('nav>div').innerHTML = l.map(k => `<button data-a="ir" data-v="${k}" ${k === en ? 'aria-current="page"' : ''}>${VISTAS[k][0]}${k === 'mas' && G.D.por_aprobar && dueno() ? `<i>${G.D.por_aprobar}</i>` : ''}${k === 'vender' && (enCarro || cola) ? `<i>${enCarro || cola}</i>` : ''}${k === 'encargos' && G.A.avisar ? `<i>${G.A.avisar}</i>` : ''}</button>`).join('');
 }
 const rpc = (f, a) => G.M.rpc(f, a);
 // Trae los datos propios de la pantalla. Si la persona ya se fue a otra, no los pinta.
@@ -46,7 +49,7 @@ export async function cargar() {
   const x = await f(rpc);
   if (S.vista === de) { G.X = x; G.de = de; }
 }
-const refrescar = async () => { G.D = await rpc('estado', { n: S.negocio }); await cargar(); };
+const refrescar = async () => { [G.D, G.A] = await Promise.all([rpc('estado', n()), rpc('avisos', n())]); await cargar(); };
 let ocupado = false;
 // Toda acción que guarda pasa por aquí: bloquea el doble toque, vuelve a leer y pinta.
 export async function hacer(f, bien) {
@@ -62,6 +65,19 @@ export async function ir(v, guarda) {
   const escribiendo = () => /^(INPUT|SELECT)$/.test(document.activeElement?.tagName);
   try { await refrescar(); if (S.vista === v && (VISTAS[v][3] || !escribiendo())) pintar(); } catch (e) { toast(e.message, true); if (VISTAS[v][3] && S.vista === v) $('main').innerHTML = `<p>${esc(e.message)}</p><p><button data-a="ir" data-v="${v}">Intentar otra vez</button></p>`; }
 }
+
+// Cada 15 segundos mira si llegó algo nuevo a la caja o algún encargo por avisar.
+setInterval(async () => {
+  const libre = () => !document.hidden && G.D && G.A && !G.M.prueba && !ocupado && !$('main form');
+  if (!libre()) return;
+  try {
+    const antes = G.A, a = await rpc('avisos', n()); if (!libre() || G.A !== antes) return;
+    const nuevas = a.ordenes.filter(o => !antes.ordenes.some(x => x.id === o.id)), cambio = nuevas.length || a.ordenes.length !== antes.ordenes.length; G.A = a; pintarMenu();
+    if (a.cobra && nuevas.length) { toast(`Venta para cobrar: ${nuevas.at(-1).total.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}`); navigator.vibrate?.(200); }
+    else if (a.avisar > antes.avisar) toast(G.D.rol === 'vendedor' ? 'Llegó un encargo tuyo. Avísale al cliente.' : 'Hay un encargo por avisar');
+    if (cambio && S.vista === 'vender' && !S.carrito.items.length && !S.carrito.producto && S.carrito.paso !== 'hecho' && !S.busca && !S.accion && !$('main video') && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) pintar();
+  } catch { /* sin conexión: prueba en la próxima */ }
+}, 15000);
 
 function alEscanear(c) {
   c = c.trim(); S.busca = '';
@@ -127,6 +143,7 @@ async function abrir() {
 document.addEventListener('submit', e => { e.preventDefault(); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
+  $('#toast').hidden = true;
   if (b.tagName === 'BUTTON' && b.closest('form')) { e.preventDefault(); b.disabled = true; }
   try { await ACCIONES[b.dataset.a](b.dataset); } catch (x) { toast(x.message, true); } finally { if (b.isConnected && b.closest('form')) b.disabled = false; }
 });
@@ -156,7 +173,7 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
 recuperar();
 try {
   const avisar = t => $('main').innerHTML = `<p class="cargando">${esc(t)}</p>`;
-  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=5d99c3a6' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=5d99c3a6').then(r => r.json())]);
+  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=b325e079' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=b325e079').then(r => r.json())]);
   G.M = motor; G.fotos = fotos;
   document.body.classList.toggle('prueba', G.M.prueba);
   if (G.M.prueba) $('#rol').value = G.M.rol;

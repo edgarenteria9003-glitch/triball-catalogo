@@ -16,8 +16,8 @@ export const mesDe = f => new Date(f + 'T12:00:00-05:00').toLocaleDateString('es
 export const otroMes = (f, n) => { const [a, m] = f.split('-').map(Number), k = a * 12 + m - 1 + n; return `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}-01`; };
 export const finMes = f => masDias(otroMes(f, 1), -1);
 
-export const G = { M: null, D: null, X: {}, fotos: null };       // motor, tienda, datos de la pantalla, fotos
-export const carritoVacio = () => ({ id: crypto.randomUUID(), paso: 'lista', items: [], producto: null, encargo: false, color: '', cliente: '', telefono: '', vendedor: '', factura: '', nota: '', entrega: '', pagos: [], recibe: '', hecho: null });
+export const G = { M: null, D: null, A: null, X: {}, fotos: null };       // motor, tienda, avisos, datos de la pantalla, fotos
+export const carritoVacio = () => ({ id: crypto.randomUUID(), paso: 'lista', items: [], producto: null, encargo: false, color: '', cliente: '', telefono: '', vendedor: '', factura: '', nota: '', entrega: '', pagos: [], recibe: '', orden: null, hecho: null });
 export const conteoVacio = () => ({ producto: null, color: '', valores: {}, motivos: {}, revisar: false });
 export const S = { vista: 'vender', producto: null, marcada: null, busca: '', color: '', codigo: null, entrada: { proveedor: '', items: [] }, conteo: conteoVacio(), carrito: carritoVacio(),
   venta: null, accion: null, rango: 'hoy', mes: hoy().slice(0, 8) + '01', marcadas: [], etiquetas: [], negocio: null };
