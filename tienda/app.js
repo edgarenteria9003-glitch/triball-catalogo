@@ -1,10 +1,10 @@
 // Arranque, entrada con clave, menú y permisos de pantalla.
-import { CONFIG } from './config.js?v=89468516';
-import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=89468516';
-import * as escaner from './escaner.js?v=89468516';
-import * as inv from './inventario.js?v=89468516';
-import * as ven from './ventas.js?v=89468516';
-import * as pla from './plata.js?v=89468516';
+import { CONFIG } from './config.js?v=5d99c3a6';
+import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=5d99c3a6';
+import * as escaner from './escaner.js?v=5d99c3a6';
+import * as inv from './inventario.js?v=5d99c3a6';
+import * as ven from './ventas.js?v=5d99c3a6';
+import * as pla from './plata.js?v=5d99c3a6';
 
 const TODOS = ['vendedor', 'administrador', 'dueno'], ADM = ['administrador', 'dueno'], DUE = ['dueno'];
 const n = () => ({ n: S.negocio });
@@ -12,6 +12,7 @@ const VISTAS = {
   vender: ['Vender', TODOS, ven.vVender], buscar: ['Buscar', TODOS, inv.vBuscar], encargos: ['Encargos', TODOS, ven.vEncargos, rpc => rpc('encargos', n())],
   ventas: ['Ventas', TODOS, ven.vVentas, async rpc => { const [ventas, mias] = await Promise.all([rpc('lista_ventas', { ...n(), ...ven.rangoVentas() }), rpc('comisiones', { ...n(), p_mes: hoy() })]); return { ventas, mias }; }],
   ingresar: ['Ingresar mercancía', ADM, inv.vIngresar], contar: ['Contar la tienda', ADM, inv.vContar], caja: ['Caja', ADM, pla.vCaja, rpc => rpc('caja', n())],
+  bancos: ['Bancos y efectivo', DUE, pla.vBancos, async rpc => { const [b, m] = await Promise.all([rpc('bancos', n()), S.cuenta ? rpc('libro_cuenta', { ...n(), p_cuenta: S.cuenta, p_desde: S.mes, p_hasta: finMes(S.mes) }) : null]); return { b, m }; }],
   cobrar: ['Por cobrar', ADM, pla.vCuentas, rpc => rpc('lista_cuentas', { ...n(), p_tipo: 'cobrar' })],
   revisar: ['Aprobar conteos', DUE, inv.vRevisar, rpc => rpc('por_revisar', n())], reportes: ['Resultados', DUE, pla.vReportes, async rpc => { const [r, com] = await Promise.all([rpc('reporte', { ...n(), p_desde: S.mes, p_hasta: finMes(S.mes) }), rpc('comisiones', { ...n(), p_mes: S.mes })]); return { r, com }; }],
   deudas: ['Deudas', DUE, pla.vCuentas, rpc => rpc('lista_cuentas', { ...n(), p_tipo: 'pagar' })], gastos: ['Gastos', DUE, pla.vGastos, rpc => rpc('lista_gastos', { ...n(), p_mes: S.mes })],
@@ -23,7 +24,7 @@ const puede = v => VISTAS[v]?.[1].includes(G.D.rol);
 const abajo = () => mandas() ? ['vender', 'buscar', 'encargos', 'ventas', 'mas'] : G.M.prueba ? ['vender', 'buscar', 'encargos', 'ventas'] : ['vender', 'buscar', 'encargos', 'ventas', 'mas'];
 function vMas() {
   const grupo = (t, l) => { const m = l.filter(puede); return m.length ? `<h2>${t}</h2><div class="menu">${m.map(v => `<button data-a="ir" data-v="${v}">${v === 'equipo' && !dueno() ? 'Mi cuenta' : VISTAS[v][0]}${v === 'revisar' && G.D.por_aprobar ? `<i>${G.D.por_aprobar}</i>` : ''}</button>`).join('')}</div>` : ''; };
-  return `<h1>${esc(G.D.negocio.nombre)}</h1>${grupo('Mercancía', ['ingresar', 'contar', 'revisar', 'precios'])}${grupo('Plata', ['caja', 'cobrar', 'deudas', 'gastos', 'reportes'])}${grupo('Personas', ['equipo'])}
+  return `<h1>${esc(G.D.negocio.nombre)}</h1>${grupo('Mercancía', ['ingresar', 'contar', 'revisar', 'precios'])}${grupo('Plata', ['bancos', 'caja', 'cobrar', 'deudas', 'gastos', 'reportes'])}${grupo('Personas', ['equipo'])}
   ${G.negocios?.length > 1 ? `<h2>Cambiar de negocio</h2><div class="menu">${G.negocios.map(x => `<button data-a="negocio" data-id="${x.id}">${esc(x.nombre)}</button>`).join('')}</div>` : ''}`;
 }
 
@@ -56,7 +57,7 @@ export async function hacer(f, bien) {
 }
 export async function ir(v, guarda) {
   if (!guarda) S.producto = S.marcada = null;
-  Object.assign(S, { vista: v, busca: '', accion: null, venta: null, marcadas: [] }); G.de = null;
+  Object.assign(S, { vista: v, busca: '', accion: null, venta: null, marcadas: [], cuenta: null }); G.de = null;
   pintar(); scrollTo(0, 0);
   const escribiendo = () => /^(INPUT|SELECT)$/.test(document.activeElement?.tagName);
   try { await refrescar(); if (S.vista === v && (VISTAS[v][3] || !escribiendo())) pintar(); } catch (e) { toast(e.message, true); if (VISTAS[v][3] && S.vista === v) $('main').innerHTML = `<p>${esc(e.message)}</p><p><button data-a="ir" data-v="${v}">Intentar otra vez</button></p>`; }
@@ -155,7 +156,7 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
 recuperar();
 try {
   const avisar = t => $('main').innerHTML = `<p class="cargando">${esc(t)}</p>`;
-  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=89468516' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=89468516').then(r => r.json())]);
+  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=5d99c3a6' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=5d99c3a6').then(r => r.json())]);
   G.M = motor; G.fotos = fotos;
   document.body.classList.toggle('prueba', G.M.prueba);
   if (G.M.prueba) $('#rol').value = G.M.rol;

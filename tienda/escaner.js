@@ -1,5 +1,5 @@
 // Cámara, foto, pistola lectora o a mano. Todo termina en alLeer(codigo).
-import { $, toast } from './base.js?v=89468516';
+import { $, toast } from './base.js?v=5d99c3a6';
 let lector = null, alLeer = () => {};
 export const conectar = f => alLeer = f;
 export const escaner = () => `<section class="camara"><video id="video" playsinline muted hidden></video>

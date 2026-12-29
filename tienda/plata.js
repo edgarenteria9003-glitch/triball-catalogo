@@ -1,7 +1,7 @@
 // Caja, por cobrar, deudas, gastos, reportes, precios del catálogo y equipo.
-import { $, G, S, esc, plata, precio, numero, dueno, medios, toast, mini, campo, campoPlata, chipsMedio, hace, hoy, dia, mesDe, otroMes, finMes, suma, barra, opciones } from './base.js?v=89468516';
-import { hacer, pintar, cargar } from './app.js?v=89468516';
-const real = () => medios(m => m.tipo !== 'credito'), pct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 : 0;
+import { $, G, S, esc, plata, precio, numero, dueno, medios, toast, mini, campo, campoPlata, chipsMedio, hace, hoy, dia, mesDe, otroMes, finMes, suma, barra, opciones } from './base.js?v=5d99c3a6';
+import { hacer, pintar, cargar } from './app.js?v=5d99c3a6';
+const real = () => medios(m => m.tipo !== 'credito' && (m.tipo !== 'guardado' || dueno())), pct = (a, b) => b > 0 ? Math.round(a / b * 1000) / 10 : 0;
 const NOMBRE = { base: 'Entró a la caja', retiro: 'Se sacó de la caja', caja_menor: 'Gasto pequeño' };
 
 export function vCaja() {
@@ -15,6 +15,22 @@ export function vCaja() {
   : '<p class="fila"><button data-a="accion" data-q="mover">Anotar entrada o salida</button><button class="principal" data-a="accion" data-q="cerrar">Cerrar la caja</button></p>'}
   <h2>Hoy, por medio de pago</h2>${c.hoy.length + c.credito.length ? `<div class="caja"><dl>${c.hoy.map(m => l(esc(m.medio), m.valor)).join('')}${c.credito.map(m => l(`${esc(m.medio)} (por cobrar)`, m.valor)).join('')}</dl></div>` : '<p class="suave">Todavía no hay ventas hoy.</p>'}
   <h2>Cierres anteriores</h2>${c.cierres.length ? `<ul class="lista">${c.cierres.map(x => { const d = x.contado - x.esperado; return `<li class="item"><span class="txt"><b>${hace(x.creado_en)}</b><span class="chico suave">${esc(x.persona)} contó ${plata(x.contado)}${x.retirado ? `, guardó ${plata(x.retirado)}` : ''}${x.nota ? `. ${esc(x.nota)}` : ''}</span></span><b class="${d ? 'mal' : 'hay'}">${d ? (d < 0 ? 'Faltó ' : 'Sobró ') + plata(Math.abs(d)) : 'Cuadró'}</b></li>`; }).join('')}</ul>` : '<p class="suave">Aquí queda cada cierre con el nombre de quien contó.</p>'}`;
+}
+
+const COSA = { venta: 'Venta', cobro: 'Pagaron un saldo', devolucion: 'Devolución', anulacion: 'Venta anulada', base: 'Se puso en la caja', retiro: 'Se sacó de la caja', caja_menor: 'Caja menor', gasto: 'Gasto', personal: 'Gasto personal', pago: 'Pago de deuda', comision: 'Lo que descontaron', traslado: 'Traslado', ajuste: 'Ajuste', cierre: 'Cierre de caja' };
+export function vBancos() {
+  const { b, m } = G.X, cs = b.cuentas, total = suma(cs, c => c.saldo), c = cs.find(c => c.cuenta === S.cuenta);
+  if (c && m) return `<button data-a="cuenta" data-c="">Volver</button><h1>${esc(c.cuenta)}</h1><div class="precio ${c.saldo < 0 ? 'mal' : ''}">${plata(c.saldo)}</div>${c.medios.length > 1 ? `<p class="chico suave">Aquí llega: ${esc(c.medios.join(', '))}</p>` : ''}
+    ${S.accion === 'pasar' ? `<div class="caja"><h2>Pasar plata a otra cuenta</h2><label for="t-a">¿A dónde?</label><select id="t-a">${opciones(cs.filter(x => x !== c).map(x => x.cuenta))}</select>${campoPlata('t-valor', '¿Cuánto?')}${campo('t-fecha', 'Fecha', hoy(), `type="date" max="${hoy()}"`)}${campo('t-nota', 'Detalle, si quieres')}<p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="confirmar-traslado">Guardar</button></p></div>`
+    : S.accion === 'cuadrar' ? `<div class="caja"><h2>${c.abierta ? 'Cuadrar la cuenta' : 'Saldo inicial'}</h2>${campoPlata('t-real', c.tipo === 'banco' ? '¿Cuánto dice el banco hoy?' : '¿Cuánto hay hoy?')}<p id="t-dif"></p>${c.abierta ? campo('t-nota', 'Si no cuadra, ¿qué pudo pasar?') : ''}<p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="confirmar-cuadre">Guardar</button></p></div>`
+    : `<p class="fila">${c.tipo === 'caja' ? '<button data-a="ir" data-v="caja">Ir a Caja</button>' : `<button data-a="accion" data-q="cuadrar">${c.abierta ? 'Cuadrar' : 'Poner saldo de hoy'}</button>`}<button class="principal" data-a="accion" data-q="pasar">Pasar plata</button></p>`}
+    ${mesNav()}<div class="caja"><dl><dt>Había al empezar</dt><dd>${plata(m.antes)}</dd><dt>Entró</dt><dd>${plata(suma(m.filas, f => Math.max(0, f.valor)))}</dd><dt>Salió</dt><dd>${plata(-suma(m.filas, f => Math.min(0, f.valor)))}</dd><dt class="fuerte">Quedó</dt><dd class="fuerte">${plata(m.saldo)}</dd></dl></div>
+    ${m.filas.length ? `<ul class="lista">${m.filas.map(f => `<li class="item"><span class="txt"><b>${COSA[f.clase] || f.clase}</b><span class="chico suave">${dia(f.fecha)}${f.detalle ? ` · ${esc(f.detalle)}` : ''}${f.persona ? ` · ${esc(f.persona)}` : ''}</span></span><b class="${f.valor > 0 ? 'hay' : ''}">${f.valor > 0 ? '+' : ''}${plata(f.valor)}</b></li>`).join('')}</ul>` : '<p class="suave">Sin movimientos este mes.</p>'}`;
+  const faltan = cs.filter(c => !c.abierta);
+  return `<h1>Bancos y efectivo</h1><div class="caja"><h2>Plata que hay en total</h2><div class="precio ${total < 0 ? 'mal' : ''}">${plata(total)}</div>${faltan.length ? `<p class="mal">Falta poner cuánto hay hoy en: ${esc(faltan.map(c => c.cuenta).join(', '))}. Toca cada una.</p>` : ''}</div>
+  <ul class="lista">${cs.map(c => `<li><button data-a="cuenta" data-c="${esc(c.cuenta)}"><span class="txt"><b>${esc(c.cuenta)}</b><span class="chico suave">Este mes entró ${plata(c.entro)} y salió ${plata(c.salio)}</span></span><b class="saldo ${c.saldo < 0 ? 'mal' : ''}">${plata(c.saldo)}</b></button></li>`).join('')}</ul>
+  <h2>Por llegar</h2>${b.llegar.length ? `<div class="caja"><dl>${b.llegar.map(x => `<dt>${esc(x.nombre)} (${x.cuantas} ${x.cuantas === 1 ? 'venta' : 'ventas'})</dt><dd>${plata(x.valor)}</dd>`).join('')}</dl><p class="chico suave">Cuando te consignen, regístralo en Por cobrar y pasa al banco que escojas.</p></div>` : '<p class="suave">Addi y Sistecrédito no deben nada.</p>'}
+  <h2>¿A qué cuenta llega cada pago?</h2><p class="suave">Si dos llegan al mismo banco, escribe el mismo nombre.</p><div class="caja">${b.destinos.map((d, i) => `<label for="de-${i}">${esc(d.medio)}</label><input id="de-${i}" list="bancos" data-destino="${esc(d.medio)}" value="${esc(d.cuenta)}">`).join('')}<datalist id="bancos">${[...new Set(b.destinos.map(d => d.cuenta))].map(x => `<option value="${esc(x)}">`).join('')}</datalist><p><button data-a="guardar-destinos">Guardar cuentas</button></p></div>`;
 }
 
 export function vCuentas() {
@@ -91,7 +107,7 @@ export function vEquipo() {
     ${G.M.prueba || p.rol === 'dueno' ? '' : campo('e-clave', 'Contraseña nueva, solo si la olvidó', '', 'type="password" autocomplete="new-password"')}
     <p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="guardar-persona">Guardar</button></p>` : ''}</div>`; }).join('')}
   <h2>Agregar a alguien</h2><div class="caja">${campo('i-nombre', 'Nombre')}<label for="i-rol">Permiso</label><select id="i-rol"><option value="vendedor">Vendedor</option><option value="administrador">Administrador</option></select><p><button class="principal ancho" data-a="invitar">Crear código de entrada</button></p></div>
-  <h2>Medios de pago</h2><p class="suave">El porcentaje es lo que descuentan de cada venta.</p><div class="caja">${G.D.medios.filter(m => m.tipo !== 'caja').map(m => `<div class="medio"><label><input type="checkbox" data-medio-activo="${esc(m.nombre)}" ${m.activo ? 'checked' : ''}> ${esc(m.nombre)}</label><input aria-label="Porcentaje de ${esc(m.nombre)}" inputmode="decimal" data-medio-pct="${esc(m.nombre)}" value="${String(m.pct).replace('.', ',')}"><span>%</span></div>`).join('')}<p><button data-a="guardar-medios">Guardar medios</button></p></div>
+  <h2>Medios de pago</h2><p class="suave">El porcentaje es lo que descuentan de cada venta.</p><div class="caja">${G.D.medios.filter(m => !['caja', 'guardado'].includes(m.tipo)).map(m => `<div class="medio"><label><input type="checkbox" data-medio-activo="${esc(m.nombre)}" ${m.activo ? 'checked' : ''}> ${esc(m.nombre)}</label><input aria-label="Porcentaje de ${esc(m.nombre)}" inputmode="decimal" data-medio-pct="${esc(m.nombre)}" value="${String(m.pct).replace('.', ',')}"><span>%</span></div>`).join('')}<p><button data-a="guardar-medios">Guardar medios</button></p></div>
   ${cuenta(factores)}`;
 }
 function cuenta(factores) {
@@ -104,6 +120,10 @@ export const acciones = {
   accion(d) { S.accion = d.q || null; pintar(); if (['pago', 'abono'].includes(d.q)) scrollTo(0, 0); },
   'confirmar-cierre': () => hacer(async rpc => { const d = await rpc('cerrar_caja', { n: S.negocio, p_contado: $('#k-contado').value.trim() === '' ? null : numero($('#k-contado').value), p_retirado: numero($('#k-retirado').value), p_nota: $('#k-nota').value }); S.accion = null; return d; }, 'Caja cerrada'),
   'confirmar-mover': () => hacer(async rpc => { await rpc('movimiento_caja', { n: S.negocio, p_clase: $('#k-que').value, p_valor: numero($('#k-valor').value), p_nota: $('#k-nota').value }); S.accion = null; }, 'Anotado'),
+  async cuenta(d) { S.cuenta = d.c || null; S.accion = null; S.mes = hoy().slice(0, 8) + '01'; await cargar(); pintar(); scrollTo(0, 0); },
+  'confirmar-traslado': () => hacer(async rpc => { await rpc('trasladar', { n: S.negocio, p_de: S.cuenta, p_a: $('#t-a').value, p_valor: numero($('#t-valor').value), p_nota: $('#t-nota').value, p_fecha: $('#t-fecha').value || null }); S.accion = null; }, 'Traslado guardado'),
+  'confirmar-cuadre': () => hacer(async rpc => { await rpc('cuadrar_cuenta', { n: S.negocio, p_cuenta: S.cuenta, p_real: $('#t-real').value.trim() === '' ? null : numero($('#t-real').value), p_nota: $('#t-nota')?.value || null }); S.accion = null; }, 'Listo, la cuenta quedó cuadrada'),
+  'guardar-destinos': () => hacer(async rpc => { for (const i of document.querySelectorAll('[data-destino]')) { const d = G.X.b.destinos.find(d => d.medio === i.dataset.destino); if (i.value.trim() !== d.cuenta) await rpc('guardar_destino', { n: S.negocio, p_medio: d.medio, p_cuenta: i.value }); } }, 'Guardado'),
   'confirmar-abono': () => hacer(async rpc => {
     const l = G.X.filter(c => S.marcadas.includes(c.id)), medio = $('#a-medio').value, v = $('#a-valor'), r = $('#a-recibido');
     if (r) await rpc('abonar_varias', { p_cuentas: l.map(c => c.id), p_recibido: numero(r.value), p_medio: medio });
@@ -141,6 +161,7 @@ export const acciones = {
 const decimal = s => +String(s).replace(',', '.') || 0;
 const fijo = activo => hacer(async rpc => { const d = numero($('#f-dia').value); await rpc('guardar_fijo', { n: S.negocio, p_id: S.item || null, p_nombre: $('#f-nombre').value, p_valor: numero($('#f-valor').value), p_dia: d >= 1 && d <= 31 ? d : null, p_activo: activo }); S.accion = null; }, 'Guardado');
 export function escribir(t) {
+  if (t.id === 't-real') { const c = G.X.b.cuentas.find(c => c.cuenta === S.cuenta), d = numero(t.value) - c.saldo; $('#t-dif').textContent = !c.abierta ? '' : d ? `${d < 0 ? 'Falta' : 'Sobra'} ${plata(Math.abs(d))}` : 'Cuadra'; $('#t-dif').className = d ? 'mal' : 'hay'; }
   if (t.id === 'k-contado') { const d = numero(t.value) - G.X.esperado; $('#k-dif').textContent = d ? `${d < 0 ? 'Falta' : 'Sobra'} ${plata(Math.abs(d))}` : 'Cuadra'; $('#k-dif').className = d ? 'mal' : 'hay'; }
 if (t.id === 'a-recibido') $('#a-dif').textContent = difTexto(suma(G.X.filter(c => S.marcadas.includes(c.id)), c => c.saldo), numero(t.value));
   if (t.dataset.marca) { S.marcadas = t.checked ? [...S.marcadas, t.dataset.marca] : S.marcadas.filter(x => x !== t.dataset.marca); S.accion = null; const y = scrollY; pintar(); scrollTo(0, y); }

@@ -1,8 +1,8 @@
 // Vender, encargos y lista de ventas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, barra } from './base.js?v=89468516';
-import { escaner } from './escaner.js?v=89468516';
-import { hacer, pintar, ir, cargar } from './app.js?v=89468516';
-import { datalist } from './inventario.js?v=89468516';
+import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, barra } from './base.js?v=5d99c3a6';
+import { escaner } from './escaner.js?v=5d99c3a6';
+import { hacer, pintar, ir, cargar } from './app.js?v=5d99c3a6';
+import { datalist } from './inventario.js?v=5d99c3a6';
 
 const C = () => S.carrito;
 const totalC = () => suma(C().items, i => i.precio * i.cantidad);
@@ -42,7 +42,7 @@ function vCobrar() {
   const c = C(), enc = c.items.some(i => i.encargo), t = totalC(), f = falta(), efe = c.pagos.find(p => medios(m => m.tipo === 'caja' && m.nombre === p.medio).length);
   return `<button data-a="paso" data-p="lista">Volver</button><h1>Cobrar ${plata(t)}</h1>
   ${mandas() ? `<label for="vendedor">¿Quién vendió?</label><select id="vendedor">${G.D.equipo.filter(p => p.activo).map(p => `<option value="${p.id}" ${(c.vendedor || G.D.yo) === p.id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>` : ''}
-  <h2>¿Cómo paga?</h2>${chipsMedio(medios(), 'medio', c.pagos.map(p => p.medio))}
+  <h2>¿Cómo paga?</h2>${chipsMedio(cobran(), 'medio', c.pagos.map(p => p.medio))}
   ${G.D.favor.length ? `<label for="favor">Usar saldo a favor</label><select id="favor"><option value="">No</option>${G.D.favor.map(x => `<option value="${x.id}">${esc(x.tercero)}: ${plata(x.saldo)}</option>`).join('')}</select>` : ''}
   ${c.pagos.map((p, k) => `<div class="pago"><label for="pago-${k}">${esc(p.medio)}</label><input id="pago-${k}" inputmode="numeric" data-plata data-pago="${k}" value="${p.valor ? p.valor.toLocaleString('es-CO') : ''}"><button data-a="quitar-pago" data-k="${k}" aria-label="Quitar">×</button></div>`).join('')}
   <p id="falta" class="${f ? 'mal' : 'hay'}">${textoFalta(f)}</p>
@@ -70,7 +70,7 @@ export function vEncargos() {
   ${l.map(e => { const p = uno(e.producto), tarde = e.entrega && e.entrega < hoy(), w = whatsapp(e.telefono, `Hola ${e.cliente}, te escribimos de TRIBALL. Ya llegó tu encargo: ${p?.nombre} ${nombreV(e)}.${e.saldo ? ` El saldo es ${plata(e.saldo)}.` : ''}`);
     return `<div class="caja"><div class="cab">${mini(p)}<div class="txt">${linea(p, e)}<span class="chico">${esc(e.cliente)} · venta ${e.venta}</span></div><span class="sello ${e.estado === 'llego' ? 'ok' : ''}">${e.estado === 'llego' ? 'Ya llegó' : 'Pedido'}</span></div>
     <p class="chico">${e.entrega ? `<span class="${tarde ? 'mal' : ''}">Para el ${dia(e.entrega)}</span> · ` : ''}${e.saldo ? `<b>Debe ${plata(e.saldo)}</b>` : 'Pago completo'}${e.nota ? ' · ' + esc(e.nota) : ''}</p>
-    ${S.accion === 'entregar' && S.venta === e.id ? `${e.saldo ? `<label>¿Cómo paga el saldo de ${plata(e.saldo)}?</label>${chipsMedio(medios(), 'entregar-con')}${mandas() ? '<p><button data-a="entregar-con" data-m="">Entregar y que siga debiendo</button></p>' : ''}` : '<p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="entregar-con" data-m="">Sí, ya se lo entregué</button></p>'}`
+    ${S.accion === 'entregar' && S.venta === e.id ? `${e.saldo ? `<label>¿Cómo paga el saldo de ${plata(e.saldo)}?</label>${chipsMedio(cobran(), 'entregar-con')}${mandas() ? '<p><button data-a="entregar-con" data-m="">Entregar y que siga debiendo</button></p>' : ''}` : '<p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="entregar-con" data-m="">Sí, ya se lo entregué</button></p>'}`
     : `<p class="fila">${e.estado === 'pedido' && mandas() ? `<button data-a="llego" data-id="${e.id}">Ya llegó</button>` : ''}${w && e.estado === 'llego' ? `<a class="boton" href="${esc(w)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>` : ''}<button class="principal" data-a="entregar" data-id="${e.id}">Entregar</button></p>`}</div>`; }).join('')}`;
 }
 
@@ -92,7 +92,7 @@ function detalle(v) {
   let form = '';
   if (a === 'devolver' && it) form = `<div class="caja"><h2>Devolver ${esc(uno(it.producto)?.nombre)}</h2>${quedan(it) > 1 ? campo('d-cant', `¿Cuántos? (máximo ${quedan(it)})`, 1, 'inputmode="numeric"') : ''}${campo('d-motivo', '¿Por qué?')}
     <label for="d-vuelve">¿Vuelve a la tienda para venderse?</label><select id="d-vuelve"><option value="1">Sí, está bueno</option><option value="">No, está dañado</option></select>
-    <label for="d-medio">¿Cómo se le devuelve la plata?</label><select id="d-medio">${medios().map(m => `<option>${esc(m.nombre)}</option>`).join('')}<option>Saldo a favor</option></select>
+    <label for="d-medio">¿Cómo se le devuelve la plata?</label><select id="d-medio">${cobran().map(m => `<option>${esc(m.nombre)}</option>`).join('')}<option>Saldo a favor</option></select>
     <p class="chico suave">Para cambiarlo por otro producto, escoge “Saldo a favor” y haz la venta nueva. Si pagó con Addi o Sistecrédito y todavía no han consignado, escoge ese mismo.</p>
     <p class="fila"><button data-a="cancelar">Cancelar</button><button class="principal" data-a="confirmar-devolver">Guardar devolución</button></p></div>`;
   if (a === 'talla' && it) { const p = uno(it.producto); form = `<div class="caja"><h2>Cambiar por otra talla o color</h2>${quedan(it) > 1 ? campo('d-cant', `¿Cuántos? (máximo ${quedan(it)})`, 1, 'inputmode="numeric"') : ''}${campo('color', 'Color', it.color, 'list="colores"')}${datalist(p)}<p></p>

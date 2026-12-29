@@ -37,7 +37,7 @@ video{width:100%;max-height:46vh;object-fit:cover;border-radius:8px;background:#
 .lista li{border-bottom:1px solid var(--linea)}.lista li:last-child{border:0}
 .lista li>button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;font-weight:400;padding:10px 12px;border-radius:12px}
 .lista .txt{flex:1}.lista b{display:block}
-.mini{flex:none;width:56px;height:56px;background-image:url(fotos.jpg?v=89468516);background-color:#fff;border-radius:6px}
+.mini{flex:none;width:56px;height:56px;background-image:url(fotos.jpg?v=5d99c3a6);background-color:#fff;border-radius:6px}
 .mini.g{width:112px;height:112px}
 .hay{color:var(--hay);font-weight:700}.mal{color:var(--mal);font-weight:700}
 .caja{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:14px 16px;margin:12px 0}
@@ -88,3 +88,4 @@ details{background:#fff;border:1px solid var(--linea);border-radius:12px;margin:
 @media print{header,nav,.aviso,.noimprime,#toast{display:none!important}body{background:#fff;padding:0}main{max-width:none;padding:0}.hoja{margin:0}}
 
 .item .pagar{border:1.5px solid var(--negro,#111);border-radius:10px;padding:8px 16px;background:#fff;font-weight:600;width:auto}.caja>b+.chico{display:block}
+.lista .saldo{white-space:nowrap;font-variant-numeric:tabular-nums}

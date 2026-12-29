@@ -37,6 +37,7 @@ export const mandas = () => G.D.rol !== 'vendedor';
 export const dueno = () => G.D.rol === 'dueno';
 export const persona = id => G.D.equipo.find(p => p.id === id)?.nombre || 'Sin nombre';
 export const medios = f => G.D.medios.filter(m => m.activo && (!f || f(m)));
+export const cobran = () => medios(m => m.tipo !== 'guardado');
 export const opciones = (l, x) => l.map(o => `<option ${o === x ? 'selected' : ''}>${esc(o)}</option>`).join('');
 export const whatsapp = (tel, texto) => { const t = numero(tel) + ''; return t.length >= 10 ? `https://wa.me/${t.length === 10 ? '57' + t : t}?text=${encodeURIComponent(texto)}` : null; };
 
