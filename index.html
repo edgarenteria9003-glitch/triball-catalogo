@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>/* Precios que Edgar publica desde su plataforma (/tienda/). Si no responden, quedan los de esta página. */
+window.TBP=fetch("https://ipmxicsrbsdwchjoupbc.supabase.co/rest/v1/rpc/precios_catalogo?n=b451fbb8-6c7e-596a-856f-568b4a32c1fa",{headers:{apikey:"sb_publishable_k1ZcAtRmFUQiLo8drbofxQ_81k0VWwJ"}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){window.TBL=l;try{localStorage.setItem("tb-precios",JSON.stringify(l))}catch(e){}return l}).catch(function(){return null});</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Tenis de baloncesto y voleibol, balones y protección. Tienda en Cartago, envíos a toda Colombia. Ventas al por mayor. Pide por WhatsApp.">
@@ -1019,6 +1021,20 @@ const BRAND_ORDER = ["ASICS","Recién llegados","Nike","Jordan","Adidas","Puma",
 const nat = (a,b) => a.localeCompare(b,"es",{numeric:true});
 TENIS.sort((a,b) => (BRAND_ORDER.indexOf(a.marca)-BRAND_ORDER.indexOf(b.marca)) || nat(a.modelo,b.modelo));
 const BY_SLUG = Object.fromEntries([...TENIS, ...PRODUCTOS, ...REMATE].map(x => [x.slug, x]));
+/* ---------- precios publicados desde la plataforma ---------- */
+[...TENIS, ...PRODUCTOS].forEach(o => o.base = [o.pmin, o.pmax]);
+const okP = x => Number.isInteger(x) && x > 0;
+function usarPrecios(l){
+  let hubo = false;
+  (Array.isArray(l) ? l : []).forEach(x => { const o = x && BY_SLUG[x.s]; if (!o || !o.base || !okP(x.d) || !okP(x.p) || x.d > x.p || (o.pmin === x.d && o.pmax === x.p)) return; o.pmin = x.d; o.pmax = x.p; hubo = true; });
+  return hubo;
+}
+/* Precio de cada foto o color: sigue al más bajo y al más alto que se publicaron. */
+function precioFoto(o, p){
+  if (!p || !o || !o.base || (o.pmin === o.base[0] && o.pmax === o.base[1])) return p;
+  return p === o.base[1] ? o.pmax : p === o.base[0] ? o.pmin : Math.min(o.pmax, Math.max(o.pmin, p));
+}
+usarPrecios(window.TBL || (() => { try { return JSON.parse(localStorage.getItem("tb-precios")); } catch(e) { return null; } })());
 const TOP = MAS_PEDIDOS.filter(s => BY_SLUG[s]);
 const PRODUCTOS_TOP = new Set(["x-media-antideslizante","x-balacas-licra","x-balacas-algodon"]);
 const KIDS = PRODUCTOS.filter(p => p.cat === "ninos");
@@ -1191,7 +1207,8 @@ const MQ = ["Envío gratis en tenis","Paga a cuotas","30 días de garantía","En
 $("#track").innerHTML = [...MQ, ...MQ].map(t => `<span>${t}</span>`).join("");
 
 /* ---------- más pedidos ---------- */
-$("#rail").innerHTML = TOP.map((s,i) => `<div class="rk"><span class="num">${String(i+1).padStart(2,"0")}</span>${BY_SLUG[s].nombre ? prodCard(BY_SLUG[s]) : shoeCard(BY_SLUG[s], true)}</div>`).join("");
+const drawRail = () => $("#rail").innerHTML = TOP.map((s,i) => `<div class="rk"><span class="num">${String(i+1).padStart(2,"0")}</span>${BY_SLUG[s].nombre ? prodCard(BY_SLUG[s]) : shoeCard(BY_SLUG[s], true)}</div>`).join("");
+drawRail();
 hydrate($("#rail"));
 
 /* ---------- catálogo ---------- */
@@ -1326,7 +1343,7 @@ function pickInfo(t){
 function drawSheetGrid(slug){
   const t = BY_SLUG[slug], shoe = !!t.modelo, name = shoe ? t.marca+" "+t.modelo : t.nombre, sized = needsSize(t);
   const talla = pickSize ? sizeLabel(...pickInfo(t)) : "";
-  $("#sheet-g").innerHTML = cache[slug].map((c,i) => c.oculto ? "" : `<article class="card">
+  $("#sheet-g").innerHTML = cache[slug].map(c => ({...c, p: precioFoto(t, c.p)})).map((c,i) => c.oculto ? "" : `<article class="card">
       <div class="tile">${img(c.img, name+", "+(shoe?"color ":"foto ")+(i+1))}<span class="tag">#${i+1}</span></div>
       <div class="ct"><div class="buy"><div>${c.p?`<span class="pr">${fmt(c.p)}</span>`:`<span class="pr ask">Consulta el precio</span>`}<small>${shoe?"Color":"Foto"} #${i+1}${c.nota?" · "+esc(c.nota):""}</small></div>
       ${sized?`<button class="cart-add" type="button" data-cart-add="${slug}" data-color="${i+1}" aria-label="Añadir ${shoe?"color":"foto"} ${i+1} al carrito">+</button>`:""}
@@ -1441,7 +1458,12 @@ const TREND = [
   {t:"Mangas NBA", s:"x-mangas-nba-nike", open:"x-mangas-nba-nike"},
   {t:"Muñequeras", s:"x-munequeras", open:"x-munequeras"}
 ].filter(x => BY_SLUG[x.s]);
-$("#trend-row").innerHTML = TREND.map((x, i) => { const p = BY_SLUG[x.s]; return `<button type="button" class="trend-it${p.cut?" cut":""}${x.red?" trend-red":""}" data-trend="${i}"><span class="trend-img">${limg(x.s, x.t)}${x.red?`<span class="trend-badge">🔥 ${esc(x.red)}</span>`:""}</span><b>${esc(x.t)}</b><small>${(m => m ? "Desde " + fmt(m) : "Consulta el precio")(x.cat ? Math.min(...PRODUCTOS.filter(q => q.cat===x.cat && q.pmin && !q.agotado && (!x.only || q.nombre.startsWith(x.only))).map(q => q.pmin)) : p.pmin)}</small></button>`; }).join("");
+const drawTrend = () => $("#trend-row").innerHTML = TREND.map((x, i) => { const p = BY_SLUG[x.s]; return `<button type="button" class="trend-it${p.cut?" cut":""}${x.red?" trend-red":""}" data-trend="${i}"><span class="trend-img">${limg(x.s, x.t)}${x.red?`<span class="trend-badge">🔥 ${esc(x.red)}</span>`:""}</span><b>${esc(x.t)}</b><small>${(m => m ? "Desde " + fmt(m) : "Consulta el precio")(x.cat ? Math.min(...PRODUCTOS.filter(q => q.cat===x.cat && q.pmin && !q.agotado && (!x.only || q.nombre.startsWith(x.only))).map(q => q.pmin)) : p.pmin)}</small></button>`; }).join("");
+drawTrend();
+/* Si los precios llegan después de pintar, se corrigen en pantalla. */
+window.TBP && window.TBP.then(l => { if (!l || !usarPrecios(l)) return; drawAll(); drawTrend(); drawRail(); hydrate($("#trend-row")); hydrate($("#rail")); renderCart();
+  const h = BY_SLUG[HERO[window.heroIndex].slug], d = BY_SLUG["nike-lebron-21"]; $("#hs-price").textContent = h.pmin ? fmt(h.pmin) : "Consulta"; if (d) $("#dark-price").textContent = d.pmin ? fmt(d.pmin) : "";
+  if (!$("#sheet").hidden && cache[sheetSlug]) drawSheetGrid(sheetSlug); });
 hydrate($("#trend-row"));
 $("#trend-row").addEventListener("click", e => {
   const b = e.target.closest("[data-trend]"); if (!b) return;
