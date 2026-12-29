@@ -1,9 +1,9 @@
 // Vender, encargos y lista de ventas.
-import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, galeria, verFoto } from './base.js?v=47fd3cb8';
-import { escaner } from './escaner.js?v=47fd3cb8';
-import { hacer, pintar, ir, cargar } from './app.js?v=47fd3cb8';
-import { datalist } from './inventario.js?v=47fd3cb8';
-import { mostrar, compartir, sumaPagos } from './recibo.js?v=47fd3cb8';
+import { $, G, S, esc, plata, precio, plano, numero, uno, buscarV, total, colores, nombreV, mandas, dueno, persona, medios, cobran, toast, mini, linea, buscador, campo, campoPlata, chipsMedio, hace, hoy, masDias, dia, suma, whatsapp, carritoVacio, galeria, verFoto } from './base.js?v=d3f606df';
+import { escaner } from './escaner.js?v=d3f606df';
+import { hacer, pintar, ir, cargar } from './app.js?v=d3f606df';
+import { datalist } from './inventario.js?v=d3f606df';
+import { mostrar, compartir, sumaPagos } from './recibo.js?v=d3f606df';
 
 const C = () => S.carrito;
 const totalC = () => suma(C().items, i => i.precio * i.cantidad);
@@ -38,7 +38,7 @@ function elegir(p) {
   const c = C(), cs = colores(p);
   const bloque = color => `<div class="tallas">${p.tallas.map(t => { const v = buscarV(p, color, t), n = Math.max(0, v?.existencia || 0), no = !c.encargo && v?.contada && !n;
     return `<button class="talla ${n ? 'si' : ''}" data-a="agregar" data-t="${esc(t)}" data-c="${esc(color)}" ${no ? 'disabled' : ''}><b>${esc(t)}</b><span>${n ? `Hay ${n}` : v?.contada ? 'No hay' : 'Sin contar'}</span></button>`; }).join('')}</div>`;
-  return `<button data-a="volver">Volver</button><div class="caja"><div class="cab">${mini(p, 1)}<div><h1>${esc(p.nombre)}</h1><div class="precio">${precio(p.precio)}</div>${p.desde < p.precio ? `<p class="chico">Algunos colores desde ${plata(p.desde)}</p>` : ''}</div></div>
+  return `<button data-a="volver">Volver</button><div class="caja"><div class="cab">${mini(p, 1)}<div><h1>${esc(p.nombre)}</h1><div class="precio">${precio(p.precio)}</div>${p.desde && p.desde < p.precio ? `<p class="chico">Algunos colores desde ${plata(p.desde)}</p>` : ''}</div></div>
     <div class="doble"><button data-a="modo" data-e="" aria-pressed="${!c.encargo}">Se lo lleva ya</button><button data-a="modo" data-e="1" aria-pressed="${c.encargo}">Es encargo</button></div>
     ${!c.encargo ? cs.filter(x => p.variantes.some(v => v.color === x)).map(x => `<h2>${esc(x || 'Toca la talla')}</h2>${bloque(x)}`).join('') : ''}
     ${c.encargo || !cs.length || !p.variantes.some(v => v.contada) ? `${c.encargo ? `<h2>¿Cuál quiere?</h2>${galeria(p, 'escoger-foto')}<div class="fila centro">${c.foto ? verFoto(c.foto) : ''}<label class="foto">${c.foto ? 'Cambiar la foto' : 'Tomar o subir una foto'}<input type="file" accept="image/*" data-subir=""></label></div>` : ''}<h2>${cs.length && !c.encargo ? 'Otro color' : 'Color y talla'}</h2>${campo('color', c.encargo ? 'Color o detalle (equipo, número)' : 'Color', c.color, 'list="colores" placeholder="Déjalo vacío si no tiene"')}${datalist(p)}<label>${c.encargo ? 'Toca la talla para agregarlo' : 'Talla'}</label><div class="chips">${p.tallas.map(t => `<button data-a="agregar" data-t="${esc(t)}">${t === 'Única' ? 'Agregar' : esc(t)}</button>`).join('')}</div>` : ''}</div>`;

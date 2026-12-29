@@ -1,5 +1,5 @@
 // Lo que comparten todas las pantallas.
-import { CONFIG } from './config.js?v=47fd3cb8';
+import { CONFIG } from './config.js?v=d3f606df';
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const plata = n => (n < 0 ? '−' : '') + '$' + Math.abs(n || 0).toLocaleString('es-CO');

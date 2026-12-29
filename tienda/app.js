@@ -1,10 +1,10 @@
 // Arranque, entrada con clave, menú y permisos de pantalla.
-import { CONFIG } from './config.js?v=47fd3cb8';
-import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, cargarFotos, ampliar, subirFoto, compraVacia, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=47fd3cb8';
-import * as escaner from './escaner.js?v=47fd3cb8';
-import * as inv from './inventario.js?v=47fd3cb8';
-import * as ven from './ventas.js?v=47fd3cb8';
-import * as pla from './plata.js?v=47fd3cb8';
+import { CONFIG } from './config.js?v=d3f606df';
+import { $, G, S, esc, toast, uno, campo, miles, recordar, recuperar, olvidar, resultados, mandas, colores, cargarFotos, ampliar, subirFoto, compraVacia, carritoVacio, conteoVacio, finMes, hoy } from './base.js?v=d3f606df';
+import * as escaner from './escaner.js?v=d3f606df';
+import * as inv from './inventario.js?v=d3f606df';
+import * as ven from './ventas.js?v=d3f606df';
+import * as pla from './plata.js?v=d3f606df';
 
 const TODOS = ['vendedor', 'administrador', 'dueno'], ADM = ['administrador', 'dueno'], DUE = ['dueno'];
 const n = () => ({ n: S.negocio });
@@ -68,6 +68,7 @@ export async function ir(v, guarda) {
 }
 
 // Cada 15 segundos mira si llegó algo nuevo a la caja o algún encargo por avisar.
+let porPintar = false;
 setInterval(async () => {
   const libre = () => !document.hidden && G.D && G.A && !G.M.prueba && !ocupado && !$('main form');
   if (!libre()) return;
@@ -76,7 +77,8 @@ setInterval(async () => {
     const nuevas = a.ordenes.filter(o => !antes.ordenes.some(x => x.id === o.id)), cambio = nuevas.length || a.ordenes.length !== antes.ordenes.length; G.A = a; pintarMenu();
     if (a.cobra && nuevas.length) { toast(`Venta para cobrar: ${nuevas.at(-1).total.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })}`); navigator.vibrate?.(200); }
     else if (a.avisar > antes.avisar) toast(G.D.rol === 'vendedor' ? 'Llegó un encargo tuyo. Avísale al cliente.' : 'Hay un encargo por avisar');
-    if (cambio && S.vista === 'vender' && !S.carrito.items.length && !S.carrito.producto && S.carrito.paso !== 'hecho' && !S.busca && !S.accion && !$('main video') && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) pintar();
+    if (cambio) porPintar = true;
+    if (porPintar && S.vista === 'vender' && !S.carrito.items.length && !S.carrito.producto && S.carrito.paso !== 'hecho' && !S.busca && !S.accion && !$('main video:not([hidden])') && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) { porPintar = false; pintar(); }
   } catch { /* sin conexión: prueba en la próxima */ }
 }, 15000);
 
@@ -182,7 +184,7 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
 recuperar();
 try {
   const avisar = t => $('main').innerHTML = `<p class="cargando">${esc(t)}</p>`;
-  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=47fd3cb8' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=47fd3cb8').then(r => r.json())]);
+  const [motor, fotos] = await Promise.all([import(CONFIG.modo === 'real' ? './motor-supabase.js?v=d3f606df' : './motor-prueba.js').then(m => m.crearMotor(CONFIG, avisar)), fetch('fotos.json?v=d3f606df').then(r => r.json())]);
   G.M = motor; G.fotos = fotos;
   document.body.classList.toggle('prueba', G.M.prueba);
   if (G.M.prueba) $('#rol').value = G.M.rol;
